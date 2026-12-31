@@ -1,0 +1,291 @@
+---
+title: "AuthKit"
+code: "PRJ-01"
+subtitle: "OIDC 1.0 Identity Provider and IAM microservice engineered around defense-in-depth cryptography, protocol security, and reliable product operations."
+domain: "intelligence-computation"
+category: "Infrastructure & Systems"
+year: "2026"
+status: "Active"
+technologies: ["TypeScript", "Express", "PostgreSQL", "Prisma", "Redis", "OIDC Provider", "WebAuthn", "Docker", "Nginx", "Vitest"]
+problemStatement: "Understanding how production identity providers handle OIDC 1.0, PKCE, token-replay detection, phishing-resistant passkeys, SSRF-safe webhooks, and abuse resistance without treating managed auth services as black boxes."
+technicalApproach: "Hybrid stateless and stateful Express 5 architecture behind Nginx TLS termination, combining RSA-256 JWTs, SHA-256 indexed Refresh Token Rotation, AES-256-GCM secret encryption, FIDO2 and WebAuthn passkeys, unified origin validation, and HMAC-SHA256 outbound webhooks."
+resultsSummary: "Implemented 11 API domains, 8 Prisma models, 3 security ADRs from a July 2026 audit, OpenAPI 3.0 + Postman specs, and 23 in-memory Vitest test files (13 unit, 4 integration, 6 E2E) executing with zero external database dependencies."
+githubUrl: "https://github.com/AmanKrSahu/authkit"
+schematicId: "auth-security"
+featured: true
+isSample: false
+tags: ["OIDC", "OAuth 2.0", "IAM", "Cybersecurity", "WebAuthn", "Cryptography", "Webhooks", "Backend"]
+concepts: ["refresh token rotation", "pkce", "aes-256-gcm", "timing-safe comparison", "ssrf protection", "double-submit csrf", "webauthn"]
+---
+
+## Overview
+
+I built **AuthKit** to understand Identity and Access Management (IAM) and application security from the protocol and threat-model layers up. Instead of delegating login to a hosted SDK, I wanted to implement and audit the full lifecycle of an **OpenID Connect (OIDC) 1.0 Identity Provider (IdP)**: local credentials, **OAuth 2.0** with mandatory **PKCE**, TOTP multi-factor authentication, FIDO2 and WebAuthn passkeys, Google federation, passwordless magic links, append-only audit trails, and HMAC-signed webhooks.
+
+Development began in November 2025 and evolved through structured pull requests—including a July 2026 security, performance, and architecture audit (tracked via formal Architecture Decision Records) and WebAuthn passkey support in September 2026.
+
+## Product & Security Problem Framing
+
+Authentication sits on the trust boundary of every downstream service, which makes it both a **security problem** and a **product-engineering problem**:
+
+- **Strict security vs. usable UX:** Keeping access tokens short-lived in memory protects against persistent XSS exfiltration, while `HttpOnly`, `SameSite=Strict` refresh cookies and silent rotation keep users logged in without constant re-authentication.
+- **Seamless SSO without breaking sessions:** Users signed into the main application should not have to re-enter passwords when an OIDC client initiates authorization—yet bridging those two session models must never silently rotate or corrupt the caller's existing session.
+- **Operational survivability for integrators:** Security features fail in practice if integrating teams face downtime during key changes or runaway retry storms. That drove concrete product decisions like a **24-hour dual-signature webhook secret rotation window**, **automatic circuit-breaker disabling after 10 consecutive failures**, and **automated `generate:secrets` bootstrap** so operators never hand-pick weak keys.
+- **Safe local DX without weakening prod:** Multi-tenant subdomain matching (`https://*.yourdomain.com`) and strict HTTPS/TLS enforcement apply unconditionally in production, while non-production environments allow arbitrary localhost ports and in-memory test harnesses without Docker overhead.
+
+## System Architecture & Trust Boundaries
+
+In containerized deployments, external traffic terminates TLS 1.2 and 1.3 at an **Nginx reverse proxy**, which strips spoofable forwarding headers (`X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`) before passing traffic to Express 5 with environment-validated `TRUST_PROXY`.
+
+<AuthKitArchitectureDiagram caption="End-to-end trust boundaries: ingress header sanitization, defensive middleware, layered services, persistence, and SSRF-gated outbound delivery." />
+
+### Hybrid Stateless + Stateful Session Model
+
+Purely stateless JWTs are difficult to revoke immediately during account compromise or password changes; purely stateful sessions require a database read on every request. AuthKit uses a hybrid split:
+
+- **Access token (JWT, short-lived):** Returned in JSON and kept in client memory (never cookies or `localStorage`), sent via `Authorization: Bearer <token>`. This avoids classic CSRF on API calls and limits persistent XSS theft.
+- **Refresh token (JWT, `HttpOnly`, `Secure`, `SameSite=Strict` cookie):** Bound to a PostgreSQL `Session` row and indexed in Redis solely by its **SHA-256 hash** (`active_refresh_token:<sessionId>`). Host-only cookies omit the `Domain` attribute so sibling subdomains cannot read them.
+- **OIDC Session Bridge (read-only validation):** When an OIDC interaction starts, the bridge verifies the Direct API `refreshToken` cookie and checks revocation/expiry **without rotating the token**, preserving the primary session while issuing an OIDC grant.
+
+<AuthKitRtrSequenceDiagram caption="Single-use Refresh Token Rotation (RTR) flow comparing normal rotation against replay-attack detection and atomic session revocation." />
+
+## Threat Model & Defense-in-Depth Matrix
+
+<ComparisonTable
+  headers={["Threat / Attack Class", "AuthKit Control", "Design Detail & Rationale"]}
+  rows={[
+    ["Refresh token replay / theft", "Single-use RTR + hash comparison", "Caches SHA-256(refreshToken) in Redis; any mismatch immediately revokes the PostgreSQL Session and purges Redis keys."],
+    ["Subdomain-suffix origin spoofing", "Unified isAllowedOrigin() validator", "Replaced loose substring matching (which allowed https://localhost.attacker.com) with strict exact/suffix checks shared by CORS, CSRF, and redirects (SEC-H1)."],
+    ["CSRF on cookie-backed auth routes", "Origin check + Double-Submit Cookie", "requireAuthAction enforces allowed Origin plus constant-time comparison between csrfToken cookie and x-csrf-token header."],
+    ["Timing side-channel attacks", "SHA-256 pre-hashed timingSafeEqual", "Hashes both inputs to fixed 32-byte digests before crypto.timingSafeEqual so length differences never leak early exits."],
+    ["Credential stuffing & IP rotation", "Pre-lookup lockout + global MFA budget", "5 failed logins in 15m lock the email before DB/bcrypt runs (CPU DoS protection); MFA limits track userId globally (mfa_limit:<userId>) to defeat IP rotation."],
+    ["Pre-account takeover (OAuth)", "Verified-account auto-linking gate", "Google OAuth refuses to auto-link onto an unverified local email account (SEC-L5), preventing an attacker from pre-registering a victim's email."],
+    ["Account enumeration", "Uniform recovery responses", "forgot-password, resend-verification, and magic-link return identical status codes and messages regardless of whether the email exists."],
+    ["SSRF & cloud IMDS exfiltration", "CIDR filtering + DNS verification", "Webhook targets block HTTPS downgrades in prod, localhost, RFC 1918, IPv6 ULA/link-local, and 169.254.0.0/16 metadata endpoints."],
+    ["XSS & credential log leakage", "HTML escaping + log redaction", "Email templates run user-controlled fields through escapeHtml (.replaceAll()); logs and webhook responses redact plaintext tokens/secrets (SEC-M4, SEC-M5)."],
+  ]}
+/>
+
+## Deep Technical Implementations
+
+### 1. Authenticated Encryption, Timing-Safe Equality & CSPRNG Backup Codes
+
+In `src/core/common/utils/crypto.ts`, sensitive authenticator seeds (TOTP secrets) cached or stored at rest are protected with **AES-256-GCM** using a fresh random 16-byte IV per encryption and an explicit authentication tag formatted as `iv:authTag:ciphertext`. Decryption validates the GCM tag before returning plaintext, preventing silent ciphertext tampering or padding-oracle attacks.
+
+Alongside AEAD, `timingSafeCompare` pre-hashes both strings with SHA-256 so `crypto.timingSafeEqual` always operates on equal-length 32-byte buffers (avoiding early-exit length leaks). Recovery backup codes pack 80 bits from `crypto.randomBytes(10)` into an RFC 4648 Base32 alphabet (`A–Z`, `2–7`) using a bitwise shift accumulator to avoid modulo bias:
+
+```ts
+const ALGORITHM = 'aes-256-gcm';
+
+export const encrypt = (text: string): string => {
+  const iv = crypto.randomBytes(16);
+  const key = crypto.createHash('sha256').update(config.AUTHENTICATOR_APP_SECRET).digest();
+  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+
+  let encrypted = cipher.update(text, 'utf8', 'hex');
+  encrypted += cipher.final('hex');
+  const authTag = cipher.getAuthTag();
+
+  return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted}`;
+};
+
+export const decrypt = (text: string): string => {
+  const parts = text.split(':');
+  if (parts.length !== 3) throw new Error('Invalid encrypted text format');
+  const [ivHex, authTagHex, encryptedHex] = parts;
+
+  const key = crypto.createHash('sha256').update(config.AUTHENTICATOR_APP_SECRET).digest();
+  const decipher = crypto.createDecipheriv(ALGORITHM, key, Buffer.from(ivHex, 'hex'));
+  decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
+
+  let decrypted = decipher.update(encryptedHex, 'hex', 'utf8');
+  decrypted += decipher.final('utf8');
+  return decrypted;
+};
+
+export const timingSafeCompare = (a: string, b: string): boolean => {
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+};
+
+export const generateBackupCode = (): string => {
+  const buffer = crypto.randomBytes(10); // 80 bits of CSPRNG entropy
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0;
+  let value = 0;
+  let output = '';
+
+  for (const byte of buffer) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += alphabet[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) output += alphabet[(value << (5 - bits)) & 31];
+  return `${output.slice(0, 8)}-${output.slice(8, 16)}`;
+};
+```
+
+### 2. Refresh Token Rotation with Atomic Replay Kill-Switch
+
+In `src/api/v1/services/auth.service.ts`, rotating a refresh token does more than verify the JWT signature. Because stolen refresh tokens can be replayed silently if the server only trusts signatures, every active session stores a single **SHA-256 digest** of its latest refresh token in Redis. If an attacker (or stale tab) presents a previously rotated token, the digest mismatch triggers immediate containment: the PostgreSQL `Session` is marked revoked and both Redis session and RTR keys are deleted:
+
+```ts
+const { payload } = verifyJwtToken<RefreshTPayload>(refreshToken, {
+  secret: refreshTokenSignOptions.secret,
+});
+if (!payload) throw new UnauthorizedException('Invalid refresh token');
+
+const session = await prisma.session.findUnique({
+  where: { id: payload.sessionId },
+  include: { user: true },
+});
+if (!session || session.isRevoked || isTokenExpired(session.expiresAt)) {
+  throw new UnauthorizedException('Session expired or invalid');
+}
+
+// Replay / reuse detection: compare incoming SHA-256 digest against active Redis record
+const incomingHash = hashToken(refreshToken);
+const cachedHash = await getCache(`active_refresh_token:${session.id}`);
+
+if (cachedHash && cachedHash !== incomingHash) {
+  await prisma.session.update({
+    where: { id: session.id },
+    data: { isRevoked: true, revokedAt: new Date() },
+  });
+  await deleteCache(`session:${session.id}`);
+  await deleteCache(`active_refresh_token:${session.id}`);
+  throw new UnauthorizedException('Refresh token reuse detected. Session revoked.');
+}
+
+const newAccessToken = signJwtToken({ userId: session.userId, sessionId: session.id });
+const newRefreshToken = signJwtToken({ sessionId: session.id }, refreshTokenSignOptions);
+
+await setCache(
+  `active_refresh_token:${session.id}`,
+  hashToken(newRefreshToken),
+  JWT_CONFIG.REFRESH_EXPIRES_IN
+);
+await prisma.session.update({
+  where: { id: session.id },
+  data: { expiresAt: calculateExpirationDate(JWT_CONFIG.REFRESH_EXPIRES_IN) },
+});
+await deleteCache(`session:${session.id}`);
+```
+
+### 3. SSRF & Private-Network Defense for Outbound Webhooks
+
+Allowing users or admins to register arbitrary webhook URLs introduces **Server-Side Request Forgery (SSRF)**—an attacker can target internal Redis and PostgreSQL services, loopback sockets, or cloud metadata endpoints (`169.254.169.254`). `src/core/common/utils/ssrf.util.ts` enforces protocol rules, classifies restricted IPv4/IPv6 CIDR ranges, and resolves DNS hostnames ahead of delivery to reject internal resolutions:
+
+```ts
+export function isPrivateIPv4(ip: string): boolean {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some(p => Number.isNaN(p) || p < 0 || p > 255)) return false;
+
+  const [b0, b1] = parts;
+  if (b0 === 127 || b0 === 10 || b0 === 0) return true;      // Loopback, RFC 1918, current net
+  if (b0 === 172 && b1 >= 16 && b1 <= 31) return true;        // 172.16.0.0/12
+  if (b0 === 192 && b1 === 168) return true;                  // 192.168.0.0/16
+  if (b0 === 169 && b1 === 254) return true;                  // Link-local / IMDS 169.254.169.254
+  return false;
+}
+
+export function isPrivateIPv6(ip: string): boolean {
+  const normalized = ip.toLowerCase();
+  if (normalized === '::1' || normalized === '::') return true;
+  if (normalized.startsWith('fe80:')) return true;              // Link-local (fe80::/10)
+  if (normalized.startsWith('fc00:') || normalized.startsWith('fd00:')) return true; // ULA (fc00::/7)
+  return false;
+}
+
+// Reject hostnames whose DNS A/AAAA records resolve into private ranges
+const addresses = await dns.resolve(hostname);
+for (const address of addresses) {
+  if ((net.isIPv4(address) && isPrivateIPv4(address)) ||
+      (net.isIPv6(address) && isPrivateIPv6(address))) {
+    throw new AppError(
+      'Webhook URL hostname resolves to a restricted private IP address',
+      HTTPSTATUS.BAD_REQUEST
+    );
+  }
+}
+```
+
+### 4. Dual-Signature HMAC-SHA256 Delivery & Zero-Downtime Rotation
+
+In `src/core/common/utils/webhook.util.ts`, every outbound webhook payload is signed over `${timestamp}.${payloadString}` (preventing cross-time replay attacks). When an operator rotates a webhook secret, the old secret stays valid in a **24-hour grace window** and both signatures ship in `X-Webhook-Signature: t=...,v1=...,v1_old=...` so consumer services can deploy the new secret with zero dropped events. Outbound requests are bounded with `AbortController` (`5000ms`), and captured response bodies are truncated to 1 KB with sensitive JSON fields (`password`, `token`, `secret`, `authorization`, `cookie`) redacted before persistence:
+
+```ts
+export function generateSignature(
+  payloadString: string,
+  secret: string,
+  timestamp: number
+): string {
+  return crypto.createHmac('sha256', secret).update(`${timestamp}.${payloadString}`).digest('hex');
+}
+
+export function redactResponseBody(bodyText: string | null | undefined): string | null {
+  if (!bodyText) return null;
+  let text = bodyText.slice(0, 1024); // Cap stored diagnostics at 1 KB
+  for (const key of SENSITIVE_RESPONSE_KEYS) {
+    const regex = new RegExp(String.raw`("${key}"\s*:\s*")[^"]+(")`, 'gi');
+    text = text.replace(regex, '$1[REDACTED]$2');
+  }
+  return text;
+}
+
+const primarySignature = generateSignature(payloadStr, secret, timestamp);
+let signatureHeader = `t=${timestamp},v1=${primarySignature}`;
+
+// Emit dual signature during the 24h secret-rotation grace period
+if (previousSecret && previousSecretExpiresAt && new Date() < new Date(previousSecretExpiresAt)) {
+  const oldSignature = generateSignature(payloadStr, previousSecret, timestamp);
+  signatureHeader += `,v1_old=${oldSignature}`;
+}
+
+const controller = new AbortController();
+const timeoutId = setTimeout(() => controller.abort(), HTTP_TIMEOUT_MS);
+const response = await fetch(url, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'X-Webhook-Id': envelope.id,
+    'X-Webhook-Timestamp': timestamp.toString(),
+    'X-Webhook-Event': envelope.type,
+    'X-Webhook-Signature': signatureHeader,
+  },
+  body: payloadStr,
+  signal: controller.signal,
+});
+```
+
+Paired with `WebhookService` and `WebhookQueueWorker` (`src/core/workers/webhook-queue.worker.ts`), transient failures (`408`, `429`, `5xx`, network or timeout) retry with exponential backoff (`10s → 60s → 5m → 15m → 30m`, honoring `Retry-After` capped at 1 hour), while subscriptions hitting **10 consecutive failures** auto-transition to `DISABLED` inside a Prisma transaction so broken endpoints stop wasting worker capacity.
+
+## Additional Protocol & Reliability Highlights
+
+- **FIDO2 / WebAuthn Passkeys (`webauthn.service.ts`):** Uses `@simplewebauthn/server` for both passwordless authentication and secondary MFA inside REST and OIDC interactions. Challenges are stored in Redis with short TTLs and deleted immediately upon verification (single-use replay resistance). Public keys are persisted as lossless binary blobs alongside signature `counter`, `deviceType`, `backedUp`, and `aaguid` metadata.
+- **OIDC Provider Internals (`oidc.config.ts`, `oidc.service.ts`, `oidc.adapter.ts`):** Mandatory PKCE (`required: () => true`), `bcrypt` (cost 12) hashed client secrets, RS256 JWKS signing, refresh token rotation, RP-initiated logout, introspection/revocation, and a custom Redis adapter tracking grantable artifacts under a shared `grantId` key so revocation purges linked codes and tokens atomically.
+- **Scale-Resilient Cursor Pagination (`pagination.ts`):** Replaces offset pagination with concurrent `take: limit + 1` + `count()` queries, emitting `nextCursor`, `hasMore`, `X-Total-Count`, and `X-Page-Count` headers so active admin audit logs and session lists never duplicate or skip rows during concurrent writes.
+- **Uniform Secret Bootstrap (`scripts/generate-secrets.ts`):** Generates 256-bit random JWT/session keys, the 32-byte boot-validated `AUTHENTICATOR_APP_SECRET`, and RS256 JWKS keypairs via `jose`.
+
+## Verification & Quality Gates
+
+All **23 Vitest test files** run **100% in-memory** (no Docker, PostgreSQL, or Redis required locally) via a `Map`-backed Prisma mock (supporting relations and `$transaction`) and an `ioredis-mock` store polyfilled with `SCRIPT LOAD`, `EVALSHA`, and `EVAL` for `rate-limit-redis`:
+
+- **13 unit suites** (`tests/unit/`): Service logic across auth, OIDC, OAuth, MFA, WebAuthn, magic links, sessions, users, admin, audit, webhooks, SSRF CIDR/DNS rules, and health checks.
+- **4 integration suites** (`tests/integration/`): Express middleware (CORS, CSRF double-submit, RBAC, rate limits, error sanitization) and Zod validation across endpoints.
+- **6 E2E suites** (`tests/e2e/`): Complete user journeys spanning credential lifecycles, account lockouts, MFA/backup recovery, OIDC PKCE handshakes, admin RBAC/audit logs, webhook secret rotation/auto-disable, and passkey flows.
+
+API contracts are exported to `docs/api-specs/openapi.json` (Swagger UI at `/docs` in dev/staging) alongside an 11-folder Postman collection covering happy paths and defensive failure cases.
+
+## Known Trade-Offs & Next Steps
+
+A realistic security engineering write-up also tracks what is *not* solved yet:
+
+- **SSRF DNS TOCTOU hardening:** Pre-flight `dns.resolve` blocks private targets at validation time, but a hostile DNS server with a 0s TTL could still return a public IP during validation and a private IP during `fetch` (DNS rebinding). Pinning the resolved IP inside a custom HTTP(S) `lookup` agent and validating `3xx` redirect hops closes that gap completely.
+- **Multi-replica webhook scheduling:** `WebhookQueueWorker` currently polls PostgreSQL on a 5-second interval with an in-process `isProcessing` guard. Scaling horizontally across multiple replicas calls for `SELECT ... FOR UPDATE SKIP LOCKED` or moving dispatch to a dedicated distributed queue.
+- **Multi-tenant RBAC & fine-grained scopes:** Extending the current `USER`/`ADMIN` role model with organization-scoped memberships, custom OAuth scopes, and client-specific consent policies.
+- **Single-source contract generation:** Deriving OpenAPI schemas directly from the Zod validators so documentation and runtime validation can never drift.

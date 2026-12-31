@@ -1,0 +1,139 @@
+---
+title: "Complex Vector Spaces, Linear Independence, and Bases"
+subtitle: "Exploring ℂⁿ axioms, subspaces, complex vs. real linear independence, and coordinate representations across bases."
+author: "Archive"
+publishedAt: "2026-11-07"
+difficulty: "Foundational"
+domain: "physics-mathematics"
+category: "Mathematics"
+subdomain: "Linear Algebra"
+tags: ["Vector Spaces", "Linear Independence", "Basis", "Dimension", "Superposition"]
+concepts: ["complex vector space", "subspace", "span", "linear independence", "basis", "dimension"]
+excerpt: "Moving from arrows in ℝ² to column vectors in ℂⁿ: vector-space axioms, why unit vectors are not a vector space, and how complex scalars change independence."
+status: "published"
+featured: false
+isSample: false
+series: "Mathematical Foundations"
+prerequisites: ["Complex Numbers, Euler's Formula, and Wave Interference"]
+relatedSlugs:
+  - "complex-numbers-phases-and-wave-interference"
+  - "inner-products-norms-and-orthonormal-bases"
+---
+
+## From Geometric Arrows to ℂⁿ
+
+In $\mathbb{R}^2$, a vector is easy to picture as an arrow from the origin to a coordinate pair $(x, y)^T$. In $\mathbb{C}^n$, a vector is a column of $n$ complex numbers:
+
+$$
+\mathbf{v} = \begin{pmatrix} v_1 \\ \vdots \\ v_n \end{pmatrix} \in \mathbb{C}^n, \qquad \text{for example } \begin{pmatrix} 1 + i \\ 2 \end{pmatrix} \in \mathbb{C}^2
+$$
+
+We cannot literally draw $\mathbb{C}^2$ on a chalkboard because two complex coordinates already require four real numbers. Instead, we draw $\mathbb{R}^2$ diagrams for geometric intuition and let the algebra carry over cleanly to $\mathbb{C}^n$.
+
+Two operations—vector addition and scalar multiplication by $\alpha \in \mathbb{C}$—are both performed entrywise:
+
+$$
+\begin{pmatrix} 1 + i \\ 2 \end{pmatrix} + \begin{pmatrix} 3 \\ -i \end{pmatrix} = \begin{pmatrix} 4 + i \\ 2 - i \end{pmatrix}, \qquad i \cdot \begin{pmatrix} 1 + i \\ 2 \end{pmatrix} = \begin{pmatrix} i + i^2 \\ 2i \end{pmatrix} = \begin{pmatrix} -1 + i \\ 2i \end{pmatrix}
+$$
+
+## Axioms of a Complex Vector Space
+
+<DefinitionBlock title="Complex Vector Space">
+  A set $V$ equipped with addition $\mathbf{u} + \mathbf{v}$ and complex scalar multiplication $\alpha \mathbf{v}$ ($\alpha \in \mathbb{C}$) is a **complex vector space** if $V$ is closed under both operations and, for all $\mathbf{u}, \mathbf{v}, \mathbf{w} \in V$ and $\alpha, \beta \in \mathbb{C}$:
+  1. $\mathbf{u} + \mathbf{v} = \mathbf{v} + \mathbf{u}$ and $(\mathbf{u} + \mathbf{v}) + \mathbf{w} = \mathbf{u} + (\mathbf{v} + \mathbf{w})$
+  2. There exists a zero vector $\mathbf{0}$ with $\mathbf{v} + \mathbf{0} = \mathbf{v}$, and each $\mathbf{v}$ has $-\mathbf{v}$ with $\mathbf{v} + (-\mathbf{v}) = \mathbf{0}$
+  3. $\alpha(\mathbf{u} + \mathbf{v}) = \alpha\mathbf{u} + \alpha\mathbf{v}$, $(\alpha + \beta)\mathbf{v} = \alpha\mathbf{v} + \beta\mathbf{v}$, $\alpha(\beta\mathbf{v}) = (\alpha\beta)\mathbf{v}$, and $1\mathbf{v} = \mathbf{v}$
+</DefinitionBlock>
+
+In plain terms: you can add vectors and scale them by complex numbers, and the ordinary rules of algebra hold. Familiar examples include $\mathbb{C}^n$, all $m \times n$ complex matrices, and polynomials of degree at most $d$ with complex coefficients.
+
+Equally instructive are **non-examples**:
+- $\{(z_1, z_2)^T : z_1 = 1\}$ fails because it contains no zero vector and is not closed under addition.
+- $\mathbb{R}^2$ with complex scalars fails because $i \cdot (1, 0)^T = (i, 0)^T \notin \mathbb{R}^2$.
+- **Unit vectors** in $\mathbb{C}^2$ fail because $\mathbf{e}_1 + \mathbf{e}_1$ has length $2$, not $1$.
+
+<ImportantNote title="Why Normalization Matters in Physics">
+  Quantum states are unit vectors in $\mathbb{C}^{2^n}$, which means the set of valid physical states is **not** a vector space by itself. Instead, unit vectors live on the unit sphere inside a complex vector space, and we re-normalize whenever we form linear combinations.
+</ImportantNote>
+
+## Linear Combinations, Span, and Subspaces
+
+A **linear combination** of vectors $\mathbf{v}_1, \dots, \mathbf{v}_k$ with complex coefficients $\alpha_j \in \mathbb{C}$ is
+
+$$
+\alpha_1 \mathbf{v}_1 + \alpha_2 \mathbf{v}_2 + \cdots + \alpha_k \mathbf{v}_k
+$$
+
+In physics and quantum computing, a linear combination is precisely a **superposition**. The set of all linear combinations of $\{\mathbf{v}_1, \dots, \mathbf{v}_k\}$ is its **span**, written $\operatorname{span}\{\mathbf{v}_1, \dots, \mathbf{v}_k\}$.
+
+A **subspace** $W \subseteq V$ is a subset that is itself a vector space: whenever $\mathbf{u}, \mathbf{w} \in W$ and $\alpha \in \mathbb{C}$, both $\mathbf{u} + \mathbf{w} \in W$ and $\alpha\mathbf{u} \in W$. Every span is automatically a subspace, and every subspace must contain $\mathbf{0}$ (geometrically, a line through the origin is a subspace, whereas a shifted line is not).
+
+## Linear Independence: The Complex Twist
+
+<DefinitionBlock title="Linear Independence">
+  Vectors $\mathbf{v}_1, \dots, \mathbf{v}_k$ are **linearly independent** if the only solution to
+  $$\alpha_1 \mathbf{v}_1 + \cdots + \alpha_k \mathbf{v}_k = \mathbf{0}$$
+  is the trivial solution $\alpha_1 = \cdots = \alpha_k = 0$. Otherwise they are **linearly dependent**, meaning at least one vector is a combination of the others and adds nothing new to the span.
+</DefinitionBlock>
+
+Changing the scalar field from $\mathbb{R}$ to $\mathbb{C}$ can flip whether two vectors are independent. Consider
+
+$$
+\mathbf{u} = \begin{pmatrix} 1 \\ i \end{pmatrix}, \qquad \mathbf{w} = \begin{pmatrix} i \\ -1 \end{pmatrix}
+$$
+
+- **Over $\mathbb{R}$ (real scalars only):** $\mathbf{u}$ and $\mathbf{w}$ are linearly independent, because no real number $t \in \mathbb{R}$ satisfies $t\mathbf{u} = \mathbf{w}$.
+- **Over $\mathbb{C}$ (complex scalars):** they are linearly **dependent**, because
+
+$$
+i \cdot \mathbf{u} = \begin{pmatrix} i \\ i^2 \end{pmatrix} = \begin{pmatrix} i \\ -1 \end{pmatrix} = \mathbf{w}
+$$
+
+In $\mathbb{C}^n$, "parallel" means "a complex scalar multiple." Vectors that look orthogonal or unrelated to real-valued intuition can point along the exact same complex line—the exact same phenomenon behind global phase equivalence ($\psi$ and $e^{i\varphi}\psi$ represent the same physical ray).
+
+## Basis, Coordinates, and Dimension
+
+A **basis** of $V$ is a linearly independent set that spans $V$. Every vector $\mathbf{v} \in V$ can then be written **uniquely** as $\mathbf{v} = \sum_j c_j \mathbf{b}_j$, where the scalars $c_j$ are the **coordinates** of $\mathbf{v}$ in that basis. Every basis of $V$ has the same size, called the **dimension** $\dim V$.
+
+Always specify the scalar field when stating a dimension: $\mathbb{C}^n$ has complex dimension $\dim_{\mathbb{C}} \mathbb{C}^n = n$ (spanned by the standard basis $\mathbf{e}_1, \dots, \mathbf{e}_n$), whereas viewed as a real vector space it has dimension $2n$ (real and imaginary parts separately).
+
+For composite $n$-component two-level systems (such as $n$ qubits), the state space is $\mathbb{C}^{2^n}$:
+- $1$ qubit: $\dim = 2$ ($\mathbf{e}_1, \mathbf{e}_2$ corresponding to $0$ and $1$)
+- $2$ qubits: $\dim = 4$ (basis strings $00, 01, 10, 11$)
+- $10$ qubits: $\dim = 1{,}024$
+- $50$ qubits: $\dim \approx 10^{15}$
+
+### Changing Perspective: Standard vs. Hadamard Basis
+
+The same vector has different coordinates in different bases. Alongside the standard basis $\{\mathbf{e}_1, \mathbf{e}_2\}$ of $\mathbb{C}^2$, the **Hadamard basis**
+
+$$
+\mathbf{h}_+ = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 \\ 1 \end{pmatrix}, \qquad \mathbf{h}_- = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 \\ -1 \end{pmatrix}
+$$
+
+also forms a valid basis of $\mathbb{C}^2$. Solving $\mathbf{e}_2 = a\mathbf{h}_+ + b\mathbf{h}_-$ gives $\frac{1}{\sqrt{2}}(a+b) = 0$ and $\frac{1}{\sqrt{2}}(a-b) = 1$, so $a = \frac{1}{\sqrt{2}}$ and $b = -\frac{1}{\sqrt{2}}$:
+
+$$
+\mathbf{e}_1 = \frac{1}{\sqrt{2}}(\mathbf{h}_+ + \mathbf{h}_-), \qquad \mathbf{e}_2 = \frac{1}{\sqrt{2}}(\mathbf{h}_+ - \mathbf{h}_-)
+$$
+
+Solving linear systems works for small examples, but it scales poorly. Once we equip $\mathbb{C}^n$ with an **inner product**, we will be able to read off coordinates in any orthonormal basis in a single step.
+
+<ReferenceList
+  items={[
+    {
+      id: "kumar-la-a",
+      authors: "Kumar, A.",
+      year: "2026",
+      title: "Linear Algebra Refresher for Quantum Computing (Part A: Vector Spaces over C)",
+      venue: "IIT Delhi Lecture Notes",
+    },
+    {
+      id: "strang-la",
+      authors: "Strang, G.",
+      year: "2023",
+      title: "Introduction to Linear Algebra (6th ed.)",
+      venue: "Wellesley-Cambridge Press",
+    },
+  ]}
+/>

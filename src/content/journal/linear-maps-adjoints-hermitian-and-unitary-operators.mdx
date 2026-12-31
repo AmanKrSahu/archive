@@ -1,0 +1,127 @@
+---
+title: "Linear Maps, Adjoints, Hermitian, and Unitary Operators"
+subtitle: "Representing linear transformations as matrices, defining adjoints, and why Hermitian and unitary operators govern physics."
+author: "Archive"
+publishedAt: "2026-11-23"
+difficulty: "Intermediate"
+domain: "physics-mathematics"
+category: "Mathematics"
+subdomain: "Operator Theory"
+tags: ["Linear Maps", "Adjoint", "Hermitian", "Unitary", "Change of Basis"]
+concepts: ["linear transformation", "adjoint operator", "hermitian matrix", "unitary matrix", "change of basis"]
+excerpt: "From geometric linear maps to matrix columns, the adjoint A†, why Hermitian matrices model real observables, and how unitary matrices preserve inner products."
+status: "published"
+featured: false
+isSample: false
+series: "Mathematical Foundations"
+prerequisites: ["Outer Products, Orthogonal Projections, and Gram–Schmidt"]
+relatedSlugs:
+  - "outer-products-orthogonal-projections-and-gram-schmidt"
+  - "tensor-products-eigenvalues-and-diagonalisation"
+  - "qubits-bloch-sphere-and-single-qubit-gates"
+---
+
+## Linear Maps and Their Matrices
+
+A function $T : V \to W$ between vector spaces is a **linear map** if it preserves vector addition and scalar multiplication:
+
+$$
+T(\alpha\mathbf{u} + \beta\mathbf{v}) = \alpha\,T(\mathbf{u}) + \beta\,T(\mathbf{v})
+$$
+
+for all $\mathbf{u}, \mathbf{v} \in V$ and $\alpha, \beta \in \mathbb{C}$. Every linear map automatically sends $\mathbf{0}$ to $\mathbf{0}$, so translations like $\mathbf{v} \mapsto \mathbf{v} + \mathbf{e}_1$ or entrywise squaring are **not** linear.
+
+Classic geometric examples in $\mathbb{R}^2$ and $\mathbb{C}^2$ include:
+- **Scaling:** $\operatorname{diag}(a, b)$ stretches axes independently.
+- **Rotation by $\theta$:** $R_\theta = \begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}$ turns every vector counterclockwise by $\theta$.
+- **Reflections and swaps:** $Z = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}$ (reflection across the $x$-axis), $X = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ (reflection across $y = x$, swapping coordinates), and the **Hadamard** $H = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}$ (reflection across the line at $\pi/8$).
+
+### Reading a Matrix from Its Columns
+
+Because any vector $\mathbf{v} = \sum_j v_j \mathbf{e}_j$ is a linear combination of the standard basis, a linear map $T : \mathbb{C}^n \to \mathbb{C}^m$ is **completely determined** by where it sends the basis vectors $\mathbf{e}_1, \dots, \mathbf{e}_n$:
+
+$$
+[T] = \Big(\, T(\mathbf{e}_1) \;\Big|\; T(\mathbf{e}_2) \;\Big|\; \cdots \;\Big|\; T(\mathbf{e}_n) \,\Big)
+$$
+
+Taking the inner product with $\mathbf{e}_i$ extracts the $(i, j)$ entry directly, and summing over outer products reconstructs the entire matrix:
+
+$$
+A_{ij} = \langle \mathbf{e}_i, A\mathbf{e}_j \rangle, \qquad A = \sum_{i,j} A_{ij}\,\mathbf{e}_i\mathbf{e}_j^\dagger
+$$
+
+Furthermore, **composing** two linear maps ($S \circ T$) corresponds exactly to **matrix multiplication** ($[S][T]$). Notice that order matters: in general $AB \neq BA$. For instance, $HXH = Z$ (sandwiching $X$ by $H$ swaps the bit-flip and phase-flip axes), while the Pauli matrices $X$ and $Z$ **anticommute**: $XZ = -ZX$.
+
+## The Adjoint A†
+
+For any matrix $A \in \mathbb{C}^{m \times n}$, its **adjoint** (conjugate transpose) $A^\dagger = \overline{A}^T \in \mathbb{C}^{n \times m}$ is defined entrywise by $(A^\dagger)_{ij} = \overline{A_{ji}}$. Equivalently, it is the unique operator that moves from the right slot of an inner product to the left slot:
+
+<DefinitionBlock title="Adjoint of a Linear Operator">
+  For all $\mathbf{u} \in \mathbb{C}^m$ and $\mathbf{v} \in \mathbb{C}^n$,
+  $$\langle \mathbf{u}, A\mathbf{v} \rangle = \langle A^\dagger \mathbf{u}, \mathbf{v} \rangle$$
+  Key algebraic rules: $(A^\dagger)^\dagger = A$, $(\alpha A)^\dagger = \overline{\alpha}\,A^\dagger$, and $(AB)^\dagger = B^\dagger A^\dagger$ (order reverses).
+</DefinitionBlock>
+
+## Hermitian Operators: Real Observables
+
+A square matrix $A \in \mathbb{C}^{n \times n}$ is **Hermitian** (or **self-adjoint**) if $A^\dagger = A$, meaning $A_{ij} = \overline{A_{ji}}$.
+
+Why do Hermitian matrices appear everywhere in physics, statistics (covariance matrices), and quantum mechanics?
+1. **Real diagonal entries:** $A_{ii} = \overline{A_{ii}} \implies A_{ii} \in \mathbb{R}$.
+2. **Real expectation values:** For every vector $\mathbf{v} \in \mathbb{C}^n$,
+   $$\overline{\langle \mathbf{v}, A\mathbf{v} \rangle} = \langle A\mathbf{v}, \mathbf{v} \rangle = \langle \mathbf{v}, A^\dagger \mathbf{v} \rangle = \langle \mathbf{v}, A\mathbf{v} \rangle \implies \langle \mathbf{v}, A\mathbf{v} \rangle \in \mathbb{R}$$
+
+In quantum mechanics, measurable physical quantities (**observables** such as energy, momentum, and spin) are represented by Hermitian operators precisely because measurement averages must be real numbers. The Pauli matrices $X$, $Y = \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix}$, $Z$, and $H$ are all Hermitian, whereas the phase gate $S = \begin{pmatrix} 1 & 0 \\ 0 & i \end{pmatrix}$ is not (since $S^\dagger \neq S$).
+
+## Unitary Operators: Geometry-Preserving Evolution
+
+A square matrix $U \in \mathbb{C}^{n \times n}$ is **unitary** if its adjoint is its two-sided inverse:
+
+<EquationBlock
+  number="1"
+  title="Unitarity Condition"
+  latex={String.raw`U^\dagger U = U U^\dagger = I \qquad \Longleftrightarrow \qquad U^{-1} = U^\dagger`}
+  note="Over the reals, unitary matrices are called orthogonal matrices (Qᵀ Q = I)."
+/>
+
+Three equivalent characterizations make unitaries indispensable:
+1. **Preserves inner products and lengths:** $\langle U\mathbf{u}, U\mathbf{v} \rangle = \langle \mathbf{u}, U^\dagger U \mathbf{v} \rangle = \langle \mathbf{u}, \mathbf{v} \rangle$, so $\|U\mathbf{v}\| = \|\mathbf{v}\|$ and angles between vectors never change.
+2. **Orthonormal columns (and rows):** $U^\dagger U = I$ says the columns of $U$ form an orthonormal basis of $\mathbb{C}^n$.
+3. **Always reversible:** Because $U^{-1} = U^\dagger$ always exists (and $(UV)^{-1} = V^{-1}U^{-1}$), every unitary transformation can be undone cleanly without numerical matrix inversion.
+
+Closed-system time evolution in quantum mechanics ($e^{-iHt/\hbar}$) and all quantum logic gates are unitary: they rotate state vectors rigidly on the unit sphere, conserving total probability $\|\psi\|^2 = 1$.
+
+## Change of Basis
+
+Suppose $\{\mathbf{u}_1, \dots, \mathbf{u}_n\}$ is a new orthonormal basis, and let $U = (\mathbf{u}_1 \mid \cdots \mid \mathbf{u}_n)$ be the unitary matrix whose columns are the new basis vectors. A vector $\mathbf{v}$ has new coordinates $\mathbf{v}_{\text{new}} = U^\dagger \mathbf{v}$, and a linear operator $A$ has matrix representation
+
+$$
+[A]_{\text{new}} = U^\dagger A U
+$$
+
+Let's check this on $A = X$ in the Hadamard basis ($U = H$, where $H^\dagger = H$):
+
+$$
+[X]_{\text{Hadamard}} = H^\dagger X H = H X H = Z = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}
+$$
+
+In the Hadamard basis, the bit-flip matrix $X$ becomes **diagonal**! Finding an orthonormal basis that makes an operator diagonal is the central theme of eigenvalues and the spectral theorem.
+
+<ReferenceList
+  items={[
+    {
+      id: "kumar-la-c",
+      authors: "Kumar, A.",
+      year: "2026",
+      title: "Linear Algebra for Quantum Computing: Linear Maps, Adjoints, and Unitary Operators (Part C)",
+      venue: "IIT Delhi Lecture Notes",
+    },
+    {
+      id: "axler-la",
+      authors: "Axler, S.",
+      year: "2024",
+      title: "Linear Algebra Done Right (4th ed., Chapters 3 & 7)",
+      venue: "Springer",
+    },
+  ]}
+/>

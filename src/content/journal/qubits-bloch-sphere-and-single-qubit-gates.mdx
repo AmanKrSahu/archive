@@ -1,0 +1,178 @@
+---
+title: "Qubits, the Bloch Sphere, and Single-Qubit Gates"
+subtitle: "From three polarising filters to complex amplitudes, relative phase, single-qubit rotations, and our first Bell pair."
+author: "Archive"
+publishedAt: "2026-12-02"
+difficulty: "Foundational"
+domain: "quantum-information"
+category: "Quantum Computing"
+subdomain: "State Space & Gates"
+tags: ["Qubits", "Bloch Sphere", "Quantum Gates", "Born Rule", "Superposition", "Qiskit"]
+concepts: ["bloch sphere", "born rule", "relative phase", "hadamard gate", "bell state", "cnot"]
+excerpt: "Working through why a qubit lives on a 2D sphere inside ℂ², how relative phase differs from global phase, and why HZH = X."
+status: "published"
+featured: true
+isSample: false
+series: "QC Foundations"
+prerequisites: ["Complex numbers and 2D column vectors", "Inner products and orthonormal bases"]
+relatedSlugs:
+  - "phase-kickback-interference-and-deutsch-jozsa"
+  - "dirac-notation-outer-products-and-unitarity"
+plateId: "quantum-information"
+---
+
+## A Puzzle: Three Polarising Filters
+
+Suppose you stack two polarising filters at $0^\circ$ (vertical) and $90^\circ$ (horizontal). Together, they block all light. Now slide a third filter oriented at $45^\circ$ *between* them. Suddenly, $25\%$ of the light that passed the first filter makes it through the final one.
+
+How can adding an extra filter let *more* light through?
+
+The classical wave picture uses Malus's law ($\cos^2 \Delta\theta$), which works at the macroscopic level—but what happens if you send **one photon at a time**? Each individual photon either passes or is absorbed at random, yet the detector still converges to $25\%$. Photon polarisation is not a metaphor for a qubit; it is a physical realisation of one:
+
+- Vertical polarisation $|V\rangle \leftrightarrow |0\rangle$
+- Horizontal polarisation $|H\rangle \leftrightarrow |1\rangle$
+- $45^\circ$ diagonal polarisation $\leftrightarrow |+\rangle = \frac{|0\rangle + |1\rangle}{\sqrt{2}}$
+
+In these notes (adapted from *QC Foundations, Part 1*), I am tracing the geometry of single-qubit states, how gates act as rotations, and how the Born rule explains the three-filter puzzle.
+
+## The Qubit's Home in ℂ²
+
+A classical bit lives in $\{0, 1\}$—two isolated points, with deterministic maps and discrete readouts. A qubit state, by contrast, is a **unit vector** in $\mathbb{C}^2$:
+
+<EquationBlock
+  number="1"
+  title="General Qubit State"
+  latex={String.raw`|\psi\rangle = \alpha|0\rangle + \beta|1\rangle = \begin{pmatrix} \alpha \\ \beta \end{pmatrix}, \quad \alpha, \beta \in \mathbb{C}, \quad |\alpha|^2 + |\beta|^2 = 1`}
+  note="The computational basis {|0⟩, |1⟩} forms an orthonormal basis of ℂ²."
+/>
+
+<IntuitionBlock title="Superposition is not being in two places at once">
+  A spinning coin is neither heads nor tails until you stop it, yet even that analogy falls short. Superposition is a definite, specific vector in $\mathbb{C}^2$—just not one aligned with $|0\rangle$ or $|1\rangle$. Measuring forces a continuous state onto a 1-bit shadow: $|0\rangle$ or $|1\rangle$.
+</IntuitionBlock>
+
+## Why Two Angles Suffice: The Bloch Sphere
+
+At first glance, $\alpha, \beta \in \mathbb{C}$ looks like **four** real parameters (real and imaginary parts of $\alpha$ and $\beta$). Two physical constraints cut four dimensions down to two:
+
+1. **Normalisation ($4 \to 3$):** $|\alpha|^2 + |\beta|^2 = 1$ pins the vector to the unit hypersphere.
+2. **Global phase invisibility ($3 \to 2$):** Multiplying the entire state by $e^{-i\arg\alpha}$ produces no observable difference in any measurement, so we can always choose $\alpha$ to be real and $\ge 0$.
+
+Setting $\alpha = \cos\frac{\theta}{2}$ for $\theta \in [0, \pi]$ forces $|\beta| = \sin\frac{\theta}{2}$, and the remaining relative phase rides on $\beta$:
+
+<EquationBlock
+  number="2"
+  title="Bloch Sphere Parametrisation"
+  latex={String.raw`|\psi\rangle = \cos\frac{\theta}{2}|0\rangle + e^{i\varphi}\sin\frac{\theta}{2}|1\rangle, \quad \theta \in [0, \pi], \; \varphi \in [0, 2\pi)`}
+/>
+
+- **Latitude $\theta$** controls measurement probabilities in the computational basis: $P(0) = \cos^2\frac{\theta}{2}$ and $P(1) = \sin^2\frac{\theta}{2}$. North pole is $|0\rangle$, south pole is $|1\rangle$, and the equator ($\theta = \pi/2$) has exact $50/50$ odds.
+- **Longitude $\varphi$** controls the **relative phase** $e^{i\varphi}$ between $|0\rangle$ and $|1\rangle$. States on the equator share identical $Z$-basis probabilities yet interfere completely differently.
+
+<QubitExplorer />
+
+<ComparisonTable
+  title="Six Key Reference States on the Bloch Sphere"
+  headers={["State", "(θ, φ)", "Column Vector", "Location"]}
+  rows={[
+    ["|0⟩", "(0, —)", "(1, 0)^T", "North pole (+z)"],
+    ["|1⟩", "(π, —)", "(0, 1)^T", "South pole (−z)"],
+    ["|+⟩", "(π/2, 0)", "(1/√2)(1, 1)^T", "Equator (+x)"],
+    ["|−⟩", "(π/2, π)", "(1/√2)(1, −1)^T", "Equator (−x)"],
+    ["|+i⟩", "(π/2, π/2)", "(1/√2)(1, i)^T", "Equator (+y)"],
+    ["|−i⟩", "(π/2, 3π/2)", "(1/√2)(1, −i)^T", "Equator (−y)"],
+  ]}
+/>
+
+## Single-Qubit Gates as Sphere Rotations
+
+A quantum gate $U : \mathbb{C}^2 \to \mathbb{C}^2$ is a linear map that sends unit vectors to unit vectors (unitary) and is always reversible. Geometrically, single-qubit gates are rigid rotations of the Bloch sphere:
+
+<ComparisonTable
+  title="Core Single-Qubit Gates"
+  headers={["Gate", "Matrix", "Axis & Angle", "Action on Key States"]}
+  rows={[
+    ["X (Quantum NOT)", "[[0, 1], [1, 0]]", "180° around x-axis", "|0⟩ ↔ |1⟩, |+⟩ fixed, |−⟩ → −|−⟩"],
+    ["Z (Phase Twist)", "[[1, 0], [0, −1]]", "180° around z-axis", "|0⟩, |1⟩ fixed, |+⟩ ↔ |−⟩"],
+    ["H (Hadamard)", "(1/√2)[[1, 1], [1, −1]]", "180° halfway between x and z", "|0⟩ ↔ |+⟩, |1⟩ ↔ |−⟩"],
+  ]}
+/>
+
+### Interference and Hadamard Conjugation
+
+Applying $H$ twice returns a qubit to where it started, because $H$ creates interference:
+
+$$
+H|+\rangle = \frac{H|0\rangle + H|1\rangle}{\sqrt{2}} = \frac{|+\rangle + |-\rangle}{\sqrt{2}} = \frac{(|0\rangle + |1\rangle) + (|0\rangle - |1\rangle)}{2} = |0\rangle
+$$
+
+Notice how the $|1\rangle$ amplitudes cancel (**destructive interference**) while the $|0\rangle$ amplitudes reinforce (**constructive interference**).
+
+Now insert a $Z$ gate between two Hadamards:
+
+$$
+|0\rangle \xrightarrow{H} |+\rangle \xrightarrow{Z} |-\rangle \xrightarrow{H} |1\rangle
+$$
+
+Thus $HZH = X$. This pattern—**Hadamard conjugation**—converts a $z$-axis phase flip into an $x$-axis bit flip, and it sits at the heart of quantum algorithms.
+
+## The Born Rule and Solving the Filter Puzzle
+
+<DefinitionBlock title="Born Rule & Measurement Collapse">
+  For $|\psi\rangle = \alpha|0\rangle + \beta|1\rangle$, measuring in the computational basis $\{|0\rangle, |1\rangle\}$ yields outcome $0$ with probability $P(0) = |\alpha|^2 = |\langle 0|\psi\rangle|^2$ and outcome $1$ with probability $P(1) = |\beta|^2 = |\langle 1|\psi\rangle|^2$. Immediately after measurement, the state collapses to the observed basis state.
+</DefinitionBlock>
+
+This solves the three-filter puzzle in two steps:
+
+1. Passing the $0^\circ$ vertical filter prepares the photon in $|0\rangle$.
+2. The $45^\circ$ filter measures in the $\{|+\rangle, |-\rangle\}$ basis. The photon passes in state $|+\rangle$ with probability $|\langle +|0\rangle|^2 = \frac{1}{2}$. Crucially, the memory of "vertical" is erased.
+3. The $90^\circ$ horizontal filter measures $|+\rangle$ in $\{|0\rangle, |1\rangle\}$, passing with probability $|\langle 1|+\rangle|^2 = \frac{1}{2}$.
+
+Multiplying the two independent transitions gives $P(\text{detected} \mid \text{passed } 0^\circ) = \frac{1}{2} \times \frac{1}{2} = \frac{1}{4} = 25\%$. Without the middle filter, $|\langle 1|0\rangle|^2 = 0$ and nothing passes.
+
+<WarningBlock title="|+⟩ is not a classical 50/50 coin flip">
+  Although $|+\rangle$ and $|-\rangle$ both give $50\%$ outcomes in the $Z$ basis, they are **not** classical ignorance. Applying $H$ maps $|+\rangle \to |0\rangle$ and $|-\rangle \to |1\rangle$ with $100\%$ certainty—proving that relative phase is physically real and observable via interference.
+</WarningBlock>
+
+## Two Qubits, CNOT, and Our First Bell Pair
+
+Two qubits live in $\mathbb{C}^2 \otimes \mathbb{C}^2 = \mathbb{C}^4$, spanned by $|00\rangle, |01\rangle, |10\rangle, |11\rangle$. For $n$ qubits, the state vector holds $2^n$ complex amplitudes—by $n = 300$, $2^{300} > 10^{90}$ exceeds the number of atoms in the observable universe.
+
+Two-qubit states split into two regimes:
+- **Product (separable) states:** Can be factored as $|a\rangle \otimes |b\rangle$ (for example, $|0\rangle \otimes |1\rangle = |01\rangle$).
+- **Entangled states:** Cannot be factored into independent single-qubit states.
+
+To create entanglement, we pair $H$ with the **CNOT** gate (if control $q_1 = 1$, flip target $q_0$; otherwise do nothing):
+
+$$
+|00\rangle \xrightarrow{H \otimes I} \frac{|00\rangle + |10\rangle}{\sqrt{2}} \xrightarrow{\text{CNOT}} \frac{|00\rangle + |11\rangle}{\sqrt{2}} = |\Phi^+\rangle
+$$
+
+In $|\Phi^+\rangle$, measuring $q_0$ yields $0$ or $1$ with probability $\frac{1}{2}$ each, and $q_1$ collapses instantaneously to match—yet neither qubit can transmit faster-than-light signals on its own.
+
+```python
+from qiskit import QuantumCircuit
+
+qc = QuantumCircuit(2)
+qc.h(0)
+qc.cx(0, 1)
+# Produces the Bell pair |Φ+⟩ = (|00⟩ + |11⟩) / √2
+```
+
+<ReferenceList
+  items={[
+    {
+      id: "mermin-ch1",
+      authors: "N. D. Mermin",
+      year: "2007",
+      title: "Quantum Computer Science: An Introduction (Sections 1.1–1.6)",
+      venue: "Cambridge University Press",
+    },
+    {
+      id: "nielsen-chuang",
+      authors: "M. A. Nielsen & I. L. Chuang",
+      year: "2010",
+      title: "Quantum Computation and Quantum Information (Sections 1.2, 2.1–2.2)",
+      venue: "Cambridge University Press",
+    },
+  ]}
+/>

@@ -1,0 +1,240 @@
+---
+title: "No-Cloning, Quantum Teleportation, and Superdense Coding"
+subtitle: "Why unknown quantum states cannot be copied, and how a single Bell pair powers both teleportation and superdense coding."
+author: "Archive"
+publishedAt: "2026-12-26"
+difficulty: "Intermediate"
+domain: "quantum-information"
+category: "Quantum Computing"
+subdomain: "Entanglement Protocols"
+tags: ["No-Cloning Theorem", "Quantum Teleportation", "Superdense Coding", "Bell States", "Qiskit"]
+concepts: ["no-cloning theorem", "bell measurement", "quantum teleportation", "superdense coding", "deferred measurement"]
+excerpt: "Proving the No-Cloning Theorem, running the Bell circuit backwards to decode Bell states, and implementing teleportation and superdense coding in Qiskit."
+status: "published"
+featured: false
+isSample: false
+series: "QC Foundations"
+prerequisites: ["Tensor Products, Entanglement, and the Algebraic Proof of Deutsch–Jozsa"]
+relatedSlugs:
+  - "tensor-products-entanglement-and-deutsch-jozsa-proof"
+  - "the-chsh-game-and-bell-inequalities"
+---
+
+## Warm-Up: Running the Bell Circuit Backwards
+
+The standard Bell-pair circuit applies $H$ to the first qubit, then $\text{CNOT}$. Running it in reverse—**$\text{CNOT}$, then $H$**—maps each of the four orthogonal Bell states to a distinct computational basis string:
+
+<ComparisonTable
+  title="Bell-Basis Measurement (CNOT, then H)"
+  headers={["Input Bell State", "After CNOT", "After H", "Measured Bits"]}
+  rows={[
+    ["|Φ+⟩ = (1/√2)(|00⟩ + |11⟩)", "|+⟩|0⟩", "|00⟩", "00"],
+    ["|Φ−⟩ = (1/√2)(|00⟩ − |11⟩)", "|−⟩|0⟩", "|10⟩", "10"],
+    ["|Ψ+⟩ = (1/√2)(|01⟩ + |10⟩)", "|+⟩|1⟩", "|01⟩", "01"],
+    ["|Ψ−⟩ = (1/√2)(|01⟩ − |10⟩)", "|−⟩|1⟩", "|11⟩", "11"],
+  ]}
+/>
+
+A single measurement after $\text{CNOT}$-then-$H$ tells you *which* of the four Bell states you had. Both quantum teleportation and superdense coding are built directly on this primitive.
+
+## The No-Cloning Theorem
+
+A classical $\text{CNOT}$ copies bits: $|0\rangle|0\rangle \mapsto |00\rangle$ and $|1\rangle|0\rangle \mapsto |11\rangle$. Why not copy an arbitrary unknown state $|\psi\rangle$, keep one, and measure the other a thousand times?
+
+If we feed $|+\rangle|0\rangle = \frac{1}{\sqrt{2}}(|00\rangle + |10\rangle)$ into $\text{CNOT}$, linearity gives $\frac{1}{\sqrt{2}}(|00\rangle + |11\rangle) = |\Phi^+\rangle$, **not** $|+\rangle|+\rangle = \frac{1}{2}(|00\rangle + |01\rangle + |10\rangle + |11\rangle)$.
+
+<TheoremBlock title="No-Cloning Theorem (Wootters–Zurek, Dieks, 1982)">
+  No unitary $U$ satisfies $U|\psi\rangle|0\rangle = |\psi\rangle|\psi\rangle$ for every state $|\psi\rangle$.
+</TheoremBlock>
+
+<ProofBlock>
+  Suppose a unitary $U$ copies two states $|\psi\rangle$ and $|\phi\rangle$:
+  $$
+  U|\psi\rangle|0\rangle = |\psi\rangle|\psi\rangle, \qquad U|\phi\rangle|0\rangle = |\phi\rangle|\phi\rangle
+  $$
+  Because $U$ is unitary, it preserves inner products:
+  $$
+  \langle\psi|\phi\rangle\langle 0|0\rangle = \langle\psi|\phi\rangle^2
+  $$
+  Since $\langle 0|0\rangle = 1$, we must have $\langle\psi|\phi\rangle = 0$ or $\langle\psi|\phi\rangle = 1$. Only **orthogonal** or **identical** states can be copied by the same machine.
+</ProofBlock>
+
+You can build a machine to copy $\{|0\rangle, |1\rangle\}$ or $\{|+\rangle, |-\rangle\}$, but never a machine that copies both $|0\rangle$ and $|+\rangle$. There is no "backup" of unknown quantum data—a foundational pillar of quantum cryptography (BB84).
+
+## Quantum Teleportation
+
+Suppose Alice holds an unknown state $|\psi\rangle = \alpha|0\rangle + \beta|1\rangle$ that she cannot measure or copy, and she wants Bob to have $|\psi\rangle$. They share one pre-distributed Bell pair $|\Phi^+\rangle$ and a classical phone line:
+
+<AnimatedWorkflowDiagram
+  title="Quantum teleportation protocol"
+  ariaLabel="Animated quantum teleportation workflow: Share Bell pair, Alice Bell measurement, classical channel transmission, and Bob Pauli correction."
+  caption="Quantum teleportation: share a Bell pair, Bell-measure Alice's two qubits, send two classical bits, and apply Zᵐ¹ Xᵐ²."
+  viewBoxWidth={960}
+  viewBoxHeight={190}
+  nodes={[
+    {
+      id: "bell-pair",
+      x: 92,
+      y: 60,
+      w: 158,
+      h: 72,
+      title: "1. Entangled Pair",
+      subtitle: "Share |Φ+⟩ (A & B)",
+      accent: "violet",
+      stepIndex: 0,
+    },
+    {
+      id: "alice-measure",
+      x: 322,
+      y: 60,
+      w: 164,
+      h: 72,
+      title: "2. Bell Measure",
+      subtitle: "CNOT, H → (m1, m2)",
+      accent: "orange",
+      stepIndex: 1,
+    },
+    {
+      id: "classical-link",
+      x: 558,
+      y: 60,
+      w: 158,
+      h: 72,
+      title: "3. Classical Link",
+      subtitle: "Send bits (m1, m2)",
+      accent: "rose",
+      stepIndex: 2,
+    },
+    {
+      id: "bob-correct",
+      x: 788,
+      y: 60,
+      w: 152,
+      h: 72,
+      title: "4. Correction",
+      subtitle: "Zᵐ¹ Xᵐ² → |ψ⟩",
+      accent: "lime",
+      stepIndex: 3,
+    },
+  ]}
+  edges={[
+    {
+      id: "prep",
+      label: "|ψ⟩, |Φ+⟩",
+      detail: "Alice holds unknown |ψ⟩ and shares one half of the Bell pair |Φ+⟩ with Bob.",
+      accent: "violet",
+      from: [16, 96],
+      to: [92, 96],
+      labelX: 50,
+      labelY: 82,
+    },
+    {
+      id: "bell-meas",
+      label: "CNOT · H",
+      detail: "Alice entangles |ψ⟩ with her half via CNOT, applies H, and measures (m1, m2).",
+      accent: "orange",
+      from: [250, 96],
+      to: [322, 96],
+    },
+    {
+      id: "send-bits",
+      label: "(m1, m2)",
+      detail: "Alice sends the two classical outcome bits (m1, m2) to Bob over a classical channel.",
+      accent: "rose",
+      from: [486, 96],
+      to: [558, 96],
+    },
+    {
+      id: "recover",
+      label: "Zᵐ¹ Xᵐ²",
+      detail: "Bob applies X if m2 = 1 and Z if m1 = 1 to recover |ψ⟩ exactly.",
+      accent: "lime",
+      from: [716, 96],
+      to: [788, 96],
+    },
+  ]}
+/>
+
+### Following the Algebra
+
+Writing the three wires as $|\psi\rangle$, Alice's half, Bob's half:
+
+$$
+|\psi\rangle|\Phi^+\rangle = (\alpha|0\rangle + \beta|1\rangle)\frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)
+$$
+
+Regrouping the first two qubits into the four Bell states (pure algebra—nothing has happened physically yet):
+
+$$
+|\psi\rangle|\Phi^+\rangle = \frac{1}{2}\Big[|\Phi^+\rangle(\alpha|0\rangle + \beta|1\rangle) + |\Phi^-\rangle(\alpha|0\rangle - \beta|1\rangle) + |\Psi^+\rangle(\beta|0\rangle + \alpha|1\rangle) + |\Psi^-\rangle(-\beta|0\rangle + \alpha|1\rangle)\Big]
+$$
+
+Alice's $\text{CNOT}$-then-$H$ maps $|\Phi^+\rangle \to |00\rangle$, $|\Psi^+\rangle \to |01\rangle$, $|\Phi^-\rangle \to |10\rangle$, and $|\Psi^-\rangle \to |11\rangle$. Measuring gives $(m_1, m_2)$—each with probability $\frac{1}{4}$ regardless of $\alpha, \beta$—and Bob applies $Z^{m_1}X^{m_2}$ to recover $|\psi\rangle$ exactly.
+
+<ImportantNote title="What teleportation does not do">
+  - **No faster-than-light signalling:** Until Alice's two classical bits arrive, Bob's qubit on its own is an unbiased $50/50$ coin for any $|\psi\rangle$.
+  - **No cloning:** Alice's measurement collapses her copy to $|m_1 m_2\rangle$; at every moment there is at most one $|\psi\rangle$.
+  - **No matter moves:** Only the quantum *state* is reconstructed, consuming one Bell pair and two classical bits.
+</ImportantNote>
+
+### Deferred Measurement & Verification in Qiskit
+
+Replacing Alice's mid-circuit measurement + classical control with quantum $\text{CNOT}(\text{Alice} \to \text{Bob})$ and $\text{CZ}(\psi \to \text{Bob})$ produces the exact same output statistics as a single unitary circuit. To verify teleportation works for arbitrary states, we send $|\psi\rangle = R_y(\theta)|0\rangle$ and have Bob apply $R_y(-\theta)$: if teleportation succeeded, Bob reads $0$ with probability $1.000000$.
+
+```python
+import numpy as np
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+def teleport_check(theta: float) -> QuantumCircuit:
+    qc = QuantumCircuit(3)
+    qc.ry(theta, 0)          # prepare |ψ⟩
+    qc.h(1); qc.cx(1, 2)     # shared Bell pair |Φ+⟩
+    qc.cx(0, 1); qc.h(0)     # Alice's Bell-basis step
+    qc.cx(1, 2); qc.cz(0, 2) # deferred corrections
+    qc.ry(-theta, 2)         # Bob undoes preparation
+    return qc
+
+for t in [0.0, np.pi / 3, 2.0]:
+    sv = Statevector(teleport_check(t))
+    print(sv.probabilities([2])[0])  # 1.000000 for all angles
+```
+
+## Superdense Coding: Two Bits in One Qubit
+
+Superdense coding runs the exchange in the opposite direction: Alice and Bob share $|\Phi^+\rangle$, and Alice wants to send **two classical bits** $m_1 m_0$ by physically sending **one qubit**:
+- `00`: Alice applies $I \implies |\Phi^+\rangle$
+- `10`: Alice applies $X \implies |\Psi^+\rangle$
+- `01`: Alice applies $Z \implies |\Phi^-\rangle$
+- `11`: Alice applies $X$, then $Z \implies |\Psi^-\rangle$
+
+She sends her single qubit to Bob, who runs $\text{CNOT}$-then-$H$ and reads $m_1 m_0$ with $100\%$ accuracy. By Holevo's bound, a lone qubit carries at most $1$ bit—the second bit was "pre-paid" by the shared Bell pair.
+
+<ComparisonTable
+  title="Entanglement as a Consumable Resource"
+  headers={["Protocol", "Spent", "Delivered", "Possible Classically?"]}
+  rows={[
+    ["Copy unknown qubit", "—", "Impossible (No-Cloning)", "—"],
+    ["Teleportation", "1 Bell pair + 2 classical bits", "1 qubit state moved", "No"],
+    ["Superdense coding", "1 Bell pair + 1 qubit sent", "2 classical bits", "No"],
+  ]}
+/>
+
+<ReferenceList
+  items={[
+    {
+      id: "wootters-zurek",
+      authors: "W. K. Wootters & W. H. Zurek",
+      year: "1982",
+      title: "A single quantum cannot be cloned",
+      venue: "Nature 299, 802–803",
+    },
+    {
+      id: "nielsen-chuang-teleport",
+      authors: "M. A. Nielsen & I. L. Chuang",
+      year: "2010",
+      title: "Quantum Computation and Quantum Information (Sections 1.3.7, 2.3, Box 12.1)",
+      venue: "Cambridge University Press",
+    },
+  ]}
+/>
