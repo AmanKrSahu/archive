@@ -1,0 +1,237 @@
+---
+title: "Phase Kickback, Interference, and Deutsch–Jozsa"
+subtitle: "Why quantum speedup is engineered cancellation—not trying every answer at once—via reversible oracles and phase kickback."
+author: "Archive"
+publishedAt: "2026-12-08"
+difficulty: "Foundational"
+domain: "quantum-information"
+category: "Quantum Algorithms"
+subdomain: "Oracle Speedups"
+tags: ["Deutsch-Jozsa", "Phase Kickback", "Quantum Parallelism", "Interference", "Qiskit"]
+concepts: ["deutsch algorithm", "phase kickback", "quantum parallelism", "reversible oracle", "constructive interference"]
+excerpt: "Tracing how phase kickback turns an oracle flip into a Z twist on the input wire, and how Feynman's arrows cancel wrong answers in Deutsch–Jozsa."
+status: "published"
+featured: true
+isSample: false
+series: "QC Foundations"
+prerequisites: ["Qubits, the Bloch Sphere, and Single-Qubit Gates"]
+relatedSlugs:
+  - "qubits-bloch-sphere-and-single-qubit-gates"
+  - "tensor-products-entanglement-and-deutsch-jozsa-proof"
+---
+
+## The Coin Puzzle and the Black-Box Oracle
+
+A dealer hands you a coin face up and asks whether it is **fair** (two different faces: $H, T$) or a **trick coin** (the same face twice: $H, H$ or $T, T$). You may look at one side at a time, each look costs money, and you must be $100\%$ certain. Seeing $H$ on top fits both coins—you must flip it over for a second look.
+
+In computational terms, we are given a black-box function $f : \{0, 1\} \to \{0, 1\}$ with four possibilities:
+
+<ComparisonTable
+  title="The Four Possible 1-Bit Oracles"
+  headers={["Oracle", "f(0)", "f(1)", "Classification", "Quantum Circuit"]}
+  rows={[
+    ["always 0", "0", "0", "Constant", "Identity on helper"],
+    ["always 1", "1", "1", "Constant", "X on helper"],
+    ["copy", "0", "1", "Balanced", "CNOT(input → helper)"],
+    ["flip", "1", "0", "Balanced", "CNOT(input → helper), then X on helper"],
+  ]}
+/>
+
+Classically, querying $f(0) = 0$ leaves both `always 0` (constant) and `copy` (balanced) in play. You **must** make $2$ queries to be certain. A quantum computer needs **only $1$ query**—and for $n$-bit inputs, it *still* needs only $1$ query.
+
+## Making the Box Reversible & The Parallelism Trap
+
+Quantum gates are unitary rotations, so every operation must be reversible. A raw map $x \mapsto f(x)$ erases the input when $f$ is constant. The standard fix keeps the input wire intact and writes the answer onto a second **helper** wire:
+
+$$
+U_f |x\rangle|y\rangle = |x\rangle|y \oplus f(x)\rangle
+$$
+
+Applying $U_f$ twice returns $|x\rangle|y \oplus f(x) \oplus f(x)\rangle = |x\rangle|y\rangle$, so $U_f^{-1} = U_f$.
+
+If we feed $|+\rangle$ into the input wire and $|0\rangle$ into the helper, a single pass through $U_f$ produces a superposition containing both $f(0)$ and $f(1)$ (**quantum parallelism**). However, **parallelism alone is useless**: measuring collapses the state to a single random lane—you learn either $f(0)$ or $f(1)$ with $50\%$ probability, which is actually *worse* than a classical query because you could not even choose which input you got!
+
+<IntuitionBlock title="What quantum speedup actually is">
+  A quantum computer does *not* "try every answer at once and read them all out." Instead, it asks a **global property** of the box (are $f(0)$ and $f(1)$ the same or different?) and arranges the amplitudes so wrong answers cancel before measurement.
+</IntuitionBlock>
+
+## Phase Kickback: Twisting the Control
+
+The key mechanism is **phase kickback**. Suppose we set the control qubit to $|+\rangle$ and park the target (helper) qubit at $|-\rangle$, then apply $\text{CNOT}$. Which Bloch vector moves?
+
+Counterintuitively, **the control moves and the target stays put**:
+
+1. The control $|+\rangle = \frac{1}{\sqrt{2}}(|0\rangle + |1\rangle)$ splits into a $0$-branch and a $1$-branch.
+2. $\text{CNOT}$ acts only on the $1$-branch, applying $X$ to the target $|-\rangle$.
+3. Because $|-\rangle$ sits on the $X$-axis, $X|-\rangle = -|-\rangle$ leaves the target unchanged and emits a $-1$ factor.
+4. That $-1$ factor attaches to the control's $1$-branch, turning $|+\rangle \to |-\rangle$—a $Z$ twist on the control!
+
+For any oracle $U_f$ with the helper parked at $|-\rangle$:
+- **Constant oracles** (`always 0`, `always 1`) apply either nothing or a global $-1$ sign across both branches. The input stays at $|+\rangle$.
+- **Balanced oracles** (`copy`, `flip`) apply $-1$ to exactly one branch, kicking a $Z$ twist onto the input and moving it to $|-\rangle$.
+
+## Deutsch's Circuit & Feynman's Arrows
+
+Deutsch's circuit wraps the oracle between two Hadamards on the input wire while holding the helper in $|-\rangle$:
+
+<AnimatedWorkflowDiagram
+  title="Deutsch's algorithm speedup pattern"
+  ariaLabel="Animated Deutsch algorithm workflow: prepare input and helper qubits, apply oracle U(f) phase kickback, interfere with Hadamard, and measure constant vs balanced."
+  caption="Three-step quantum speedup pattern: Spread (H), Mark (U(f) kickback), and Interfere (final H)."
+  viewBoxWidth={820}
+  viewBoxHeight={240}
+  nodes={[
+    {
+      id: "input-prep",
+      x: 24,
+      y: 28,
+      w: 158,
+      h: 68,
+      title: "Input |0⟩",
+      subtitle: "H → |+⟩ (Spread)",
+      accent: "violet",
+      stepIndex: 0,
+    },
+    {
+      id: "helper-prep",
+      x: 24,
+      y: 144,
+      w: 158,
+      h: 68,
+      title: "Helper |0⟩",
+      subtitle: "X → H → |−⟩",
+      accent: "gold",
+      stepIndex: 1,
+    },
+    {
+      id: "oracle-uf",
+      x: 256,
+      y: 86,
+      w: 168,
+      h: 68,
+      title: "Oracle U(f)",
+      subtitle: "Phase kickback (Mark)",
+      accent: "orange",
+      stepIndex: 2,
+    },
+    {
+      id: "interfere-h",
+      x: 476,
+      y: 86,
+      w: 152,
+      h: 68,
+      title: "Hadamard H",
+      subtitle: "Interfere paths",
+      accent: "rose",
+      stepIndex: 3,
+      activeSteps: [3],
+    },
+    {
+      id: "readout",
+      x: 668,
+      y: 86,
+      w: 130,
+      h: 68,
+      title: "Measure",
+      subtitle: "0: const · 1: bal",
+      accent: "lime",
+      stepIndex: 3,
+      activeSteps: [3],
+    },
+  ]}
+  edges={[
+    {
+      id: "spread",
+      label: "|+⟩",
+      detail: "Input |0⟩ passes through H to create an equal superposition |+⟩ = (|0⟩ + |1⟩)/√2.",
+      accent: "violet",
+      from: [182, 62],
+      via: [
+        [218, 62],
+        [218, 108],
+      ],
+      to: [256, 108],
+      labelX: 204,
+      labelY: 50,
+    },
+    {
+      id: "helper",
+      label: "|−⟩",
+      detail: "Helper |0⟩ is prepared in |−⟩ via X then H so oracle evaluations kick back a (−1)^f(x) phase.",
+      accent: "gold",
+      from: [182, 178],
+      via: [
+        [218, 178],
+        [218, 132],
+      ],
+      to: [256, 132],
+      labelX: 204,
+      labelY: 196,
+    },
+    {
+      id: "kickback",
+      label: "Mark",
+      detail: "Oracle U(f) leaves constant inputs at |+⟩ and kicks balanced inputs to |−⟩.",
+      accent: "orange",
+      from: [424, 120],
+      to: [476, 120],
+    },
+    {
+      id: "interfere",
+      label: "Readout",
+      detail: "Final H maps |+⟩ → |0⟩ (constant) and |−⟩ → |1⟩ (balanced) in a single query.",
+      accent: "lime",
+      from: [628, 120],
+      to: [668, 120],
+    },
+  ]}
+/>
+
+Remember the $HZH = X$ identity:
+- If $f$ is **constant**, the input sees $H \cdot I \cdot H = I$, returning $|0\rangle$ with $100\%$ certainty.
+- If $f$ is **balanced**, the input sees $H \cdot Z \cdot H = X$, returning $|1\rangle$ with $100\%$ certainty.
+
+We can also picture this via **Feynman's sum-over-paths**: every $H$ forks the road into two routes, each carrying an amplitude arrow. At the final readout:
+- For a **constant** box, both routes to $|0\rangle$ point the same way (constructive interference) while the two routes to $|1\rangle$ point opposite ways (destructive cancellation).
+- For a **balanced** box, the oracle flips the arrow on lane $1$. Now the routes to $|0\rangle$ cancel and the routes to $|1\rangle$ reinforce!
+
+## Scaling to n Bits: Deutsch–Jozsa
+
+Now let $f : \{0, 1\}^n \to \{0, 1\}$ with the promise that $f$ is either **constant** (same output on all $2^n$ inputs) or **balanced** (outputs $1$ on exactly half of the $2^n$ inputs).
+
+Classically, you might get unlucky and see $2^{n-1}$ identical outputs before the next query breaks the tie, requiring $2^{n-1} + 1$ queries for certainty. For $n = 100$, that is $\approx 6 \times 10^{29}$ queries (roughly $20$ trillion years at a billion queries per second).
+
+Quantumly, we apply $H^{\otimes n}$ to $|0^n\rangle$, query $U_f$ **once** with helper $|-\rangle$, and apply $H^{\otimes n}$ again:
+- If all $n$ input qubits read $0$, $f$ is **constant**.
+- If any input qubit reads $1$, $f$ is **balanced**.
+
+```python
+from qiskit import QuantumCircuit
+
+# Deutsch's algorithm in Qiskit (qubit 0 = input, qubit 1 = helper)
+qc = QuantumCircuit(2, 1)
+qc.x(1)             # helper -> |1⟩
+qc.h([0, 1])        # spread input to |+⟩, helper to |−⟩
+qc.cx(0, 1)         # balanced oracle ("copy")
+qc.h(0)             # interfere
+qc.measure(0, 0)    # 0 = constant, 1 = balanced
+```
+
+<ReferenceList
+  items={[
+    {
+      id: "mermin-ch2",
+      authors: "N. D. Mermin",
+      year: "2007",
+      title: "Quantum Computer Science: An Introduction (Sections 2.1–2.2)",
+      venue: "Cambridge University Press",
+    },
+    {
+      id: "nielsen-chuang-dj",
+      authors: "M. A. Nielsen & I. L. Chuang",
+      year: "2010",
+      title: "Quantum Computation and Quantum Information (Sections 1.4.2–1.4.4)",
+      venue: "Cambridge University Press",
+    },
+  ]}
+/>

@@ -1,0 +1,127 @@
+---
+title: "Dirac Notation, Outer Products, and Unitarity"
+subtitle: "Formalising kets, conjugate-transpose bras, Born rule projections, spectral decomposition, and gate identities like HZH = X."
+author: "Archive"
+publishedAt: "2026-12-15"
+difficulty: "Intermediate"
+domain: "quantum-information"
+category: "Quantum Computing"
+subdomain: "Mathematical Formalism"
+tags: ["Dirac Notation", "Linear Algebra", "Unitary Operators", "Spectral Form", "Projectors"]
+concepts: ["bra-ket notation", "outer product", "completeness relation", "unitarity", "spectral decomposition"]
+excerpt: "Translating Bloch-sphere pictures into exact Dirac algebra: conjugate-transpose bras, outer-product operators, projectors, and one-line proofs of HZH = X."
+status: "published"
+featured: false
+isSample: false
+series: "QC Foundations"
+prerequisites: ["Qubits, the Bloch Sphere, and Single-Qubit Gates"]
+relatedSlugs:
+  - "qubits-bloch-sphere-and-single-qubit-gates"
+  - "tensor-products-entanglement-and-deutsch-jozsa-proof"
+---
+
+## From Pictures to Symbols
+
+In the first two parts, we relied on geometric intuition: arrows on the Bloch sphere, shadows on a wall, and rotations that can be undone. Now (following *QC Foundations, Part 3*), we translate every picture into exact Dirac bra-ket algebra.
+
+## Kets, Bras, and the Inner Product
+
+A **ket** $|\psi\rangle$ is a column vector in $\mathbb{C}^2$, while its corresponding **bra** $\langle\psi|$ is its **conjugate transpose** (row vector):
+
+$$
+|\psi\rangle = \begin{pmatrix} \alpha \\ \beta \end{pmatrix} \implies \langle\psi| = |\psi\rangle^\dagger = \begin{pmatrix} \alpha^* & \beta^* \end{pmatrix}
+$$
+
+<WarningBlock title="The most common mistake: forgetting the complex conjugate">
+  For real amplitudes ($|0\rangle, |1\rangle, |+\rangle, |-\rangle$), the conjugate does nothing—so the mistake hides until $i$ appears. For $|+i\rangle = \frac{1}{\sqrt{2}}(|0\rangle + i|1\rangle)$, the bra is $\langle +i| = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 & -i \end{pmatrix}$, **not** $\frac{1}{\sqrt{2}}\begin{pmatrix} 1 & i \end{pmatrix}$. Without the conjugate, $\langle +i|-i\rangle$ would falsely evaluate to $1$ instead of $0$.
+</WarningBlock>
+
+The **inner product** $\langle\varphi|\psi\rangle = \varphi_0^*\psi_0 + \varphi_1^*\psi_1 \in \mathbb{C}$ measures overlap:
+- $\langle\psi|\psi\rangle = \|\psi\|^2 \ge 0$ (equal to $1$ for normalised states).
+- $\langle\varphi|\psi\rangle = \langle\psi|\varphi\rangle^*$.
+- For $|+\rangle$ and $|+i\rangle$ (which sit $90^\circ$ apart on the Bloch sphere), $|\langle +|+i\rangle|^2 = \left|\frac{1+i}{2}\right|^2 = \frac{1}{2}$.
+
+### The Born Rule & Measuring in Any Basis
+
+<DefinitionBlock title="Born Rule (Formal Postulate)">
+  Measuring $|\psi\rangle$ in any orthonormal basis $\{|x\rangle\}$ gives outcome $x$ with probability $P(x) = |\langle x|\psi\rangle|^2$, and collapses the state to $|x\rangle$. Normalisation ensures $\sum_x P(x) = \langle\psi|\psi\rangle = 1$.
+</DefinitionBlock>
+
+This immediately explains **global vs. relative phase**:
+- **Global phase:** For any $\gamma \in \mathbb{R}$, $|\langle x | (e^{i\gamma}|\psi\rangle)|^2 = |e^{i\gamma}|^2 |\langle x|\psi\rangle|^2 = |\langle x|\psi\rangle|^2$. No measurement in any basis can detect $e^{i\gamma}$.
+- **Relative phase:** In $|+\rangle$ vs. $|-\rangle$, the minus sign sits on $|1\rangle$ only. In the $Z$ basis both give $50/50$, whereas in the $X$ basis $\{|+\rangle, |-\rangle\}$, $P(+) = 1$ for $|+\rangle$ and $P(+) = 0$ for $|-\rangle$.
+
+It also explains why $\theta/2$ appears on the Bloch sphere: the antipodal point $|\psi^\perp\rangle$ has $\theta \mapsto \pi - \theta$ and $\varphi \mapsto \varphi + \pi$, giving $\langle\psi|\psi^\perp\rangle = \cos\frac{\theta}{2}\sin\frac{\theta}{2} - \sin\frac{\theta}{2}\cos\frac{\theta}{2} = 0$. $180^\circ$ on the sphere corresponds to $90^\circ$ (orthogonality) in $\mathbb{C}^2$.
+
+## Outer Products, Completeness, and Projectors
+
+While a bra times a ket ($\langle u|v\rangle$) is a scalar, a **ket times a bra** ($|u\rangle\langle v|$) is a $2 \times 2$ matrix operator:
+
+<EquationBlock
+  number="1"
+  title="Outer Product Operator"
+  latex={String.raw`|u\rangle\langle v| = \begin{pmatrix} u_0 \\ u_1 \end{pmatrix}\begin{pmatrix} v_0^* & v_1^* \end{pmatrix} = \begin{pmatrix} u_0 v_0^* & u_0 v_1^* \\ u_1 v_0^* & u_1 v_1^* \end{pmatrix}, \qquad (|u\rangle\langle v|)|w\rangle = |u\rangle\langle v|w\rangle`}
+  note="Read (|u⟩⟨v|)|w⟩ as: measure how much |w⟩ looks like |v⟩, and output that amount of |u⟩."
+/>
+
+Summing outer products over any orthonormal basis gives the **completeness relation (resolution of the identity)**:
+
+$$
+|0\rangle\langle 0| + |1\rangle\langle 1| = I = |+\rangle\langle +| + |-\rangle\langle -|
+$$
+
+Each individual term $P_x = |x\rangle\langle x|$ is a **projector** ($P_x^2 = P_x$) that extracts the component of $|\psi\rangle$ along $|x\rangle$, giving the Born rule in operator form: $P(x) = \langle\psi|P_x|\psi\rangle$.
+
+## Gates as Outer Products, Unitarity, and Spectral Form
+
+Any gate $U$ that maps basis state $|j\rangle \mapsto |u_j\rangle$ can be written directly as a list of instructions:
+
+$$
+U = \sum_j |u_j\rangle\langle j|
+$$
+
+For our three core gates:
+- $X = |1\rangle\langle 0| + |0\rangle\langle 1|$
+- $Z = |0\rangle\langle 0| - |1\rangle\langle 1|$
+- $H = |+\rangle\langle 0| + |-\rangle\langle 1| = |0\rangle\langle +| + |1\rangle\langle -|$ (since $H^\dagger = H$)
+
+An operator $U$ is **unitary** when $U^\dagger U = U U^\dagger = I$ (so $U^{-1} = U^\dagger$). Unitarity guarantees that every inner product is preserved: $\langle \varphi' | \psi' \rangle = \langle\varphi|U^\dagger U|\psi\rangle = \langle\varphi|\psi\rangle$—lengths stay $1$ and angles stay fixed.
+
+### Spectral Form and One-Line Conjugation Proofs
+
+A gate is completely determined by its **eigenvectors** and **eigenvalues**:
+- $Z = (+1)|0\rangle\langle 0| + (-1)|1\rangle\langle 1|$
+- $X = (+1)|+\rangle\langle +| + (-1)|-\rangle\langle -|$
+
+<TheoremBlock title="Hadamard Conjugation: HZH = X and HXH = Z">
+  Conjugating a spectral form by a unitary $U$ moves the eigenvectors while keeping the eigenvalues: $U\left(\sum_k \lambda_k |v_k\rangle\langle v_k|\right)U^\dagger = \sum_k \lambda_k |Uv_k\rangle\langle Uv_k|$.
+</TheoremBlock>
+
+<ProofBlock>
+  Using $H|0\rangle = |+\rangle$, $\langle 0|H = (H|0\rangle)^\dagger = \langle +|$, and $H|1\rangle = |-\rangle$:
+
+  $$
+  HZH = H(|0\rangle\langle 0| - |1\rangle\langle 1|)H = (H|0\rangle)(\langle 0|H) - (H|1\rangle)(\langle 1|H) = |+\rangle\langle +| - |-\rangle\langle -| = X
+  $$
+
+  By the exact same step with $H|+\rangle = |0\rangle$ and $H|-\rangle = |1\rangle$, we get $HXH = Z$.
+</ProofBlock>
+
+<ReferenceList
+  items={[
+    {
+      id: "nielsen-chuang-21",
+      authors: "M. A. Nielsen & I. L. Chuang",
+      year: "2010",
+      title: "Quantum Computation and Quantum Information (Sections 2.1–2.2)",
+      venue: "Cambridge University Press",
+    },
+    {
+      id: "mermin-ch1-formal",
+      authors: "N. D. Mermin",
+      year: "2007",
+      title: "Quantum Computer Science: An Introduction (Ch. 1)",
+      venue: "Cambridge University Press",
+    },
+  ]}
+/>

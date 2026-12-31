@@ -1,0 +1,140 @@
+---
+title: "Tensor Products, Entanglement, and the Algebraic Proof of Deutsch–Jozsa"
+subtitle: "From Kronecker products and multi-qubit CNOT operators to entanglement tests, the Phase Kickback Lemma, and proving Deutsch–Jozsa."
+author: "Archive"
+publishedAt: "2026-12-21"
+difficulty: "Intermediate"
+domain: "quantum-information"
+category: "Quantum Algorithms"
+subdomain: "Multi-Qubit Algebra"
+tags: ["Tensor Products", "Entanglement", "CNOT", "Deutsch-Jozsa", "Phase Kickback"]
+concepts: ["kronecker product", "product state", "entanglement", "phase kickback lemma", "hadamard transform"]
+excerpt: "Formalising multi-qubit circuits with tensor products, proving |Φ+⟩ cannot factor, and completing the algebraic proof of Deutsch–Jozsa."
+status: "published"
+featured: false
+isSample: false
+series: "QC Foundations"
+prerequisites: ["Dirac Notation, Outer Products, and Unitarity", "Phase Kickback, Interference, and Deutsch–Jozsa"]
+relatedSlugs:
+  - "phase-kickback-interference-and-deutsch-jozsa"
+  - "dirac-notation-outer-products-and-unitarity"
+  - "no-cloning-teleportation-and-superdense-coding"
+---
+
+## Tensor Products & Gates on Wires
+
+Two qubits live in $\mathbb{C}^2 \otimes \mathbb{C}^2 = \mathbb{C}^4$. Given single-qubit kets $|a\rangle = (a_0, a_1)^T$ and $|b\rangle = (b_0, b_1)^T$, their tensor (Kronecker) product is:
+
+$$
+|a\rangle \otimes |b\rangle = \begin{pmatrix} a_0 b_0 \\ a_0 b_1 \\ a_1 b_0 \\ a_1 b_1 \end{pmatrix}
+$$
+
+Operators act wire by wire via $(A \otimes B)(|a\rangle \otimes |b\rangle) = A|a\rangle \otimes B|b\rangle$. In matrix form, each entry of $A$ scales $B$:
+
+$$
+A \otimes B = \begin{pmatrix} a_{00}B & a_{01}B \\ a_{10}B & a_{11}B \end{pmatrix}
+$$
+
+Order matters: $X \otimes I$ flips the top wire, whereas $I \otimes X$ flips the bottom wire. (Note that in Qiskit, bit strings are printed right-to-left as $q_1 q_0$, whereas circuit diagrams draw the top wire first.)
+
+## Building CNOT from Tensors
+
+Using the projectors $P_0 = |0\rangle\langle 0|$ and $P_1 = |1\rangle\langle 1|$, the statement *"if the control is $1$, apply $X$; otherwise do nothing"* translates directly into Dirac notation:
+
+<EquationBlock
+  number="1"
+  title="CNOT in Tensor Form"
+  latex={String.raw`\text{CNOT} = P_0 \otimes I + P_1 \otimes X = \begin{pmatrix} I & 0 \\ 0 & X \end{pmatrix} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 0 & 1 \\ 0 & 0 & 1 & 0 \end{pmatrix}`}
+  note="Swap factors to I ⊗ P₀ + X ⊗ P₁ when the control sits on the bottom wire."
+/>
+
+This recipe scales effortlessly to $n$ qubits: place $P_0 / P_1$ on the control wire, $I / X$ on the target wire, and $I$ on every idle wire. Even for $20$ qubits ($2^{20} \times 2^{20} \approx 10^{12}$ matrix entries), the tensor recipe is only $20$ factors long—which is why simulators store gate recipes rather than full matrices.
+
+## Proving Entanglement: "Cannot Factor"
+
+<DefinitionBlock title="Product vs. Entangled States">
+  A two-qubit state $|\psi\rangle = c_{00}|00\rangle + c_{01}|01\rangle + c_{10}|10\rangle + c_{11}|11\rangle$ is a **product state** if it equals $(a|0\rangle + b|1\rangle) \otimes (c|0\rangle + d|1\rangle)$ for some single-qubit states; otherwise it is **entangled**.
+</DefinitionBlock>
+
+Expanding the product gives $ac|00\rangle + ad|01\rangle + bc|10\rangle + bd|11\rangle$, which yields an exact determinant-like test:
+
+$$
+\text{Product state} \iff c_{00} c_{11} = c_{01} c_{10}
+$$
+
+For the Bell state $|\Phi^+\rangle = \frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)$ (produced by $\text{CNOT}(H \otimes I)|00\rangle$), we have $c_{00}c_{11} = \frac{1}{2}$ while $c_{01}c_{10} = 0$. Therefore $|\Phi^+\rangle$ cannot factor: it is entangled.
+
+When we measure the first qubit of $|\Phi^+\rangle$ in the $Z$ basis, we project via $(|x\rangle\langle x| \otimes I)|\Phi^+\rangle$:
+- $P(0) = \|(|0\rangle\langle 0| \otimes I)|\Phi^+\rangle\|^2 = \left\|\frac{1}{\sqrt{2}}|00\rangle\right\|^2 = \frac{1}{2}$, leaving $|00\rangle$.
+- $P(1) = \frac{1}{2}$, leaving $|11\rangle$.
+
+## The Phase Kickback Lemma
+
+For any boolean function $f$, the quantum oracle $U_f |x\rangle|y\rangle = |x\rangle|y \oplus f(x)\rangle$ satisfies $U_f^2 = I$, permuting basis states and thus acting as a unitary matrix.
+
+<TheoremBlock title="Phase Kickback Lemma">
+  When the helper qubit is prepared in $|-\rangle = \frac{1}{\sqrt{2}}(|0\rangle - |1\rangle)$, applying $U_f$ leaves the helper unchanged and kicks a $(-1)^{f(x)}$ phase onto the input branch:
+
+  $$
+  U_f |x\rangle|-\rangle = (-1)^{f(x)} |x\rangle|-\rangle
+  $$
+</TheoremBlock>
+
+<ProofBlock>
+  Compute $U_f|x\rangle|-\rangle = |x\rangle \frac{1}{\sqrt{2}}(|0 \oplus f(x)\rangle - |1 \oplus f(x)\rangle)$.
+  - If $f(x) = 0$: $|x\rangle \frac{1}{\sqrt{2}}(|0\rangle - |1\rangle) = |x\rangle|-\rangle$.
+  - If $f(x) = 1$: $|x\rangle \frac{1}{\sqrt{2}}(|1\rangle - |0\rangle) = -|x\rangle|-\rangle$.
+</ProofBlock>
+
+## Algebraic Proof of Deutsch and Deutsch–Jozsa
+
+### 1-Bit Deutsch's Algorithm
+
+Starting from $|\psi_0\rangle = |0\rangle|1\rangle$:
+1. Apply $H \otimes H$: $|\psi_1\rangle = |+\rangle|-\rangle = \frac{1}{\sqrt{2}}(|0\rangle + |1\rangle)|-\rangle$.
+2. Apply $U_f$ (via the Phase Kickback Lemma): $|\psi_2\rangle = \frac{1}{\sqrt{2}}\big((-1)^{f(0)}|0\rangle + (-1)^{f(1)}|1\rangle\big)|-\rangle$.
+3. Apply $H \otimes I$ and collect terms:
+
+$$
+|\psi_3\rangle = \frac{1}{2}\Big[\big((-1)^{f(0)} + (-1)^{f(1)}\big)|0\rangle + \big((-1)^{f(0)} - (-1)^{f(1)}\big)|1\rangle\Big]|-\rangle
+$$
+
+- **Constant ($f(0) = f(1)$):** The $|1\rangle$ term vanishes and $|\psi_3\rangle = \pm|0\rangle|-\rangle$, reading $0$ with probability $1$.
+- **Balanced ($f(0) \neq f(1)$):** The $|0\rangle$ term vanishes and $|\psi_3\rangle = \pm|1\rangle|-\rangle$, reading $1$ with probability $1$.
+
+### n-Bit Deutsch–Jozsa
+
+For $n$ qubits, $H|x\rangle = \frac{1}{\sqrt{2}}\sum_{z \in \{0,1\}} (-1)^{xz}|z\rangle$ multiplies out to:
+
+$$
+H^{\otimes n}|x\rangle = \frac{1}{\sqrt{2^n}} \sum_{z \in \{0,1\}^n} (-1)^{x \cdot z}|z\rangle, \qquad x \cdot z = x_1 z_1 \oplus \cdots \oplus x_n z_n
+$$
+
+Running the $n$-qubit circuit:
+
+$$
+|0^n\rangle|1\rangle \xrightarrow{H^{\otimes n} \otimes H} \frac{1}{\sqrt{2^n}}\sum_x |x\rangle|-\rangle \xrightarrow{U_f} \frac{1}{\sqrt{2^n}}\sum_x (-1)^{f(x)}|x\rangle|-\rangle \xrightarrow{H^{\otimes n} \otimes I} \sum_z \left[\frac{1}{2^n}\sum_x (-1)^{f(x) + x \cdot z}\right]|z\rangle|-\rangle
+$$
+
+Looking strictly at the all-zeros amplitude $z = 0^n$ (where $x \cdot 0^n = 0$):
+
+<EquationBlock
+  number="2"
+  title="All-Zeros Amplitude in Deutsch–Jozsa"
+  latex={String.raw`\text{amp}(0^n) = \frac{1}{2^n}\sum_{x \in \{0,1\}^n} (-1)^{f(x)}`}
+  note="Constant f: all 2ⁿ terms equal ±1, so |amp(0ⁿ)|² = 1. Balanced f: half +1 and half −1, so amp(0ⁿ) = 0."
+/>
+
+Every $x$ acts as a route to $|0^n\rangle$ carrying arrow $(-1)^{f(x)}$. For a constant function, all $2^n$ arrows align; for a balanced function, they pair off and cancel completely—in a single query to $U_f$.
+
+<ReferenceList
+  items={[
+    {
+      id: "nielsen-chuang-tensor",
+      authors: "M. A. Nielsen & I. L. Chuang",
+      year: "2010",
+      title: "Quantum Computation and Quantum Information (Sections 2.1.7, 1.4.3–1.4.4)",
+      venue: "Cambridge University Press",
+    },
+  ]}
+/>

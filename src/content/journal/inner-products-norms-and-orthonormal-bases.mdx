@@ -1,0 +1,146 @@
+---
+title: "Inner Products, Norms, and Orthonormal Bases"
+subtitle: "Why complex inner products require conjugation, Cauchy–Schwarz bounds, and one-step coordinate expansion in an ONB."
+author: "Archive"
+publishedAt: "2026-11-12"
+difficulty: "Foundational"
+domain: "physics-mathematics"
+category: "Mathematics"
+subdomain: "Linear Algebra"
+tags: ["Inner Product", "Norm", "Cauchy-Schwarz", "Orthonormal Basis", "Hilbert Space"]
+concepts: ["conjugate transpose", "inner product", "cauchy-schwarz inequality", "orthogonality", "orthonormal basis"]
+excerpt: "Equipping ℂⁿ with geometry: why conjugation is essential for positive lengths, key inequalities, and reading coordinates off in one inner product."
+status: "published"
+featured: false
+isSample: false
+series: "Mathematical Foundations"
+prerequisites: ["Complex Vector Spaces, Linear Independence, and Bases"]
+relatedSlugs:
+  - "complex-vector-spaces-linear-independence-and-bases"
+  - "outer-products-orthogonal-projections-and-gram-schmidt"
+---
+
+## Warm-Up: What the Real Dot Product Gives Us
+
+In $\mathbb{R}^n$, a single operation—the dot product $\mathbf{u} \cdot \mathbf{v} = \sum_j u_j v_j = \|\mathbf{u}\|\|\mathbf{v}\|\cos\theta$—unlocks all of Euclidean geometry:
+- **Length:** $\|\mathbf{v}\| = \sqrt{\mathbf{v} \cdot \mathbf{v}}$
+- **Angle:** $\cos\theta = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\|\|\mathbf{v}\|}$
+- **Perpendicularity:** $\mathbf{u} \cdot \mathbf{v} = 0$
+
+To bring this same geometric toolkit to $\mathbb{C}^n$ (and, in quantum mechanics, to compute transition probabilities), we must be careful with complex entries.
+
+## Why Complex Inner Products Need Conjugation
+
+Suppose we naively tried $\sum_j v_j^2$ on the non-zero vector $\mathbf{v} = (1, i)^T \in \mathbb{C}^2$:
+
+$$
+1 \cdot 1 + i \cdot i = 1 + (-1) = 0
+$$
+
+A non-zero vector would have "length" zero—an algebraic disaster! Using the complex conjugate fixes this immediately because $\overline{z}\,z = |z|^2 \ge 0$:
+
+$$
+\sum_j \overline{v_j}\,v_j = \sum_j |v_j|^2 = 1 + 1 = 2 > 0
+$$
+
+### The Conjugate Transpose v†
+
+For a column vector $\mathbf{v} \in \mathbb{C}^n$, its **conjugate transpose** $\mathbf{v}^\dagger$ ("$v$ dagger", also written $\mathbf{v}^*$ or $\mathbf{v}^H$ in mathematics textbooks) is the row of conjugated entries:
+
+$$
+\mathbf{v} = \begin{pmatrix} v_1 \\ \vdots \\ v_n \end{pmatrix} \longmapsto \mathbf{v}^\dagger = \overline{\mathbf{v}}^T = \begin{pmatrix} \overline{v_1} & \cdots & \overline{v_n} \end{pmatrix}
+$$
+
+Remember that scalars conjugate too: $(\alpha \mathbf{v})^\dagger = \overline{\alpha}\,\mathbf{v}^\dagger$.
+
+<DefinitionBlock title="Standard Inner Product on ℂⁿ">
+  For $\mathbf{u}, \mathbf{v} \in \mathbb{C}^n$, the **inner product** is the scalar
+  $$\langle \mathbf{u}, \mathbf{v} \rangle = \mathbf{u}^\dagger \mathbf{v} = \sum_{j=1}^n \overline{u_j}\,v_j$$
+  which satisfies three axioms for all $\mathbf{u}, \mathbf{v}, \mathbf{w} \in \mathbb{C}^n$ and $\alpha, \beta \in \mathbb{C}$:
+  1. **Conjugate symmetry:** $\langle \mathbf{u}, \mathbf{v} \rangle = \overline{\langle \mathbf{v}, \mathbf{u} \rangle}$
+  2. **Linearity in the second slot:** $\langle \mathbf{u}, \alpha\mathbf{v} + \beta\mathbf{w} \rangle = \alpha\langle \mathbf{u}, \mathbf{v} \rangle + \beta\langle \mathbf{u}, \mathbf{w} \rangle$ (which implies **anti-linearity** in the first slot: $\langle \alpha\mathbf{u}, \mathbf{v} \rangle = \overline{\alpha}\langle \mathbf{u}, \mathbf{v} \rangle$)
+  3. **Positive definiteness:** $\langle \mathbf{v}, \mathbf{v} \rangle \ge 0$, with equality if and only if $\mathbf{v} = \mathbf{0}$
+</DefinitionBlock>
+
+(Note: many pure mathematics texts conjugate the second slot instead of the first; physics and quantum information follow the convention above so $\langle \mathbf{u}, \mathbf{v} \rangle$ matches Dirac's bra-ket $\langle u | v \rangle$.)
+
+## Norm, Normalization, and Core Inequalities
+
+The inner product induces the **norm** (length) of a vector $\mathbf{v} \in \mathbb{C}^n$:
+
+$$
+\|\mathbf{v}\| = \sqrt{\langle \mathbf{v}, \mathbf{v} \rangle} = \sqrt{|v_1|^2 + \cdots + |v_n|^2}
+$$
+
+It satisfies $\|\mathbf{v}\| \ge 0$ (zero iff $\mathbf{v} = \mathbf{0}$), $\|\alpha \mathbf{v}\| = |\alpha|\,\|\mathbf{v}\|$, and gives the distance $\|\mathbf{u} - \mathbf{v}\|$ between two vectors. Any non-zero vector can be scaled to unit length via $\hat{\mathbf{v}} = \mathbf{v} / \|\mathbf{v}\|$. For example, $\mathbf{v} = (1, 1 + i)^T$ has $\|\mathbf{v}\| = \sqrt{1 + |1+i|^2} = \sqrt{3}$, so $\hat{\mathbf{v}} = \frac{1}{\sqrt{3}}(1, 1+i)^T$.
+
+<TheoremBlock title="Cauchy–Schwarz and Triangle Inequalities">
+  For all $\mathbf{u}, \mathbf{v} \in \mathbb{C}^n$:
+  1. **Cauchy–Schwarz:** $|\langle \mathbf{u}, \mathbf{v} \rangle| \le \|\mathbf{u}\|\,\|\mathbf{v}\|$, with equality if and only if $\mathbf{u}$ and $\mathbf{v}$ are parallel ($\mathbf{v} = \alpha \mathbf{u}$ or $\mathbf{u} = \mathbf{0}$).
+  2. **Triangle inequality:** $\|\mathbf{u} + \mathbf{v}\| \le \|\mathbf{u}\| + \|\mathbf{v}\|$.
+</TheoremBlock>
+
+In quantum mechanics, Cauchy–Schwarz guarantees that for any two normalized state vectors $\phi$ and $\psi$, $0 \le |\langle \phi, \psi \rangle|^2 \le 1$, allowing $|\langle \phi, \psi \rangle|^2$ to be interpreted as a valid probability.
+
+Let's verify this on $\mathbf{u} = (1, i)^T$ and $\mathbf{v} = (2, 1-i)^T$:
+- $\langle \mathbf{u}, \mathbf{v} \rangle = \overline{1}\cdot 2 + \overline{i}\cdot(1-i) = 2 - i(1-i) = 1 - i$, so $\langle \mathbf{v}, \mathbf{u} \rangle = 1 + i$.
+- $\|\mathbf{u}\| = \sqrt{2}$ and $\|\mathbf{v}\| = \sqrt{4 + 2} = \sqrt{6}$.
+- Indeed, $|\langle \mathbf{u}, \mathbf{v} \rangle| = |1 - i| = \sqrt{2} \le \sqrt{2}\cdot\sqrt{6} = \sqrt{12}$.
+
+## Orthogonality and Orthonormal Bases
+
+Two vectors are **orthogonal** ($\mathbf{u} \perp \mathbf{v}$) if $\langle \mathbf{u}, \mathbf{v} \rangle = 0$. Whenever $\mathbf{u} \perp \mathbf{v}$, Pythagoras's theorem holds in $\mathbb{C}^n$:
+
+$$
+\|\mathbf{u} + \mathbf{v}\|^2 = \|\mathbf{u}\|^2 + \|\mathbf{v}\|^2
+$$
+
+Physically, orthogonal states are perfectly distinguishable by a single measurement.
+
+<DefinitionBlock title="Orthonormal Basis (ONB)">
+  A basis $\{\mathbf{e}_1, \dots, \mathbf{e}_n\}$ of $\mathbb{C}^n$ is **orthonormal** if every vector has unit length and distinct vectors are orthogonal:
+  $$\langle \mathbf{e}_i, \mathbf{e}_j \rangle = \delta_{ij} = \begin{cases} 1 & i = j \\ 0 & i \neq j \end{cases}$$
+</DefinitionBlock>
+
+In $\mathbb{C}^2$, three orthonormal bases appear constantly:
+- **Standard basis:** $\mathbf{e}_1 = (1, 0)^T$, $\mathbf{e}_2 = (0, 1)^T$
+- **Hadamard basis:** $\mathbf{h}_\pm = \frac{1}{\sqrt{2}}(1, \pm 1)^T$
+- **Circular basis:** $\mathbf{c}_\pm = \frac{1}{\sqrt{2}}(1, \pm i)^T$ (which genuinely requires complex numbers!)
+
+### One-Step Coordinate Expansion
+
+The payoff of working in an orthonormal basis is that we never need to solve a linear system to find coordinates:
+
+<EquationBlock
+  number="1"
+  title="Orthonormal Expansion Formula"
+  latex={String.raw`\mathbf{v} = \sum_{i=1}^n \langle \mathbf{e}_i, \mathbf{v} \rangle\,\mathbf{e}_i`}
+  note="Writing v = ∑ cᵢ eᵢ and taking the inner product with eⱼ gives ⟨eⱼ, v⟩ = ∑ cᵢ δⱼᵢ = cⱼ."
+/>
+
+As a worked example, let $\mathbf{v} = \frac{3}{5}\mathbf{e}_1 + \frac{4i}{5}\mathbf{e}_2$. Its coordinates in the Hadamard basis $\{\mathbf{h}_+, \mathbf{h}_-\}$ are read off directly:
+
+$$
+\langle \mathbf{h}_+, \mathbf{v} \rangle = \frac{1}{\sqrt{2}}\left(\frac{3}{5} + \frac{4i}{5}\right), \qquad \langle \mathbf{h}_-, \mathbf{v} \rangle = \frac{1}{\sqrt{2}}\left(\frac{3}{5} - \frac{4i}{5}\right)
+$$
+
+Hence $\mathbf{v} = \frac{3 + 4i}{5\sqrt{2}}\,\mathbf{h}_+ + \frac{3 - 4i}{5\sqrt{2}}\,\mathbf{h}_-$. Checking normalization confirms $\left|\frac{3\pm 4i}{5\sqrt{2}}\right|^2 = \frac{9+16}{50} = \frac{1}{2}$, and $\frac{1}{2} + \frac{1}{2} = 1$.
+
+<ReferenceList
+  items={[
+    {
+      id: "kumar-la-a",
+      authors: "Kumar, A.",
+      year: "2026",
+      title: "Linear Algebra Refresher for Quantum Computing (Part A: Inner Products, Norms, ONBs)",
+      venue: "IIT Delhi Lecture Notes",
+    },
+    {
+      id: "axler-la",
+      authors: "Axler, S.",
+      year: "2024",
+      title: "Linear Algebra Done Right (4th ed., Chapter 6: Inner Product Spaces)",
+      venue: "Springer",
+    },
+  ]}
+/>

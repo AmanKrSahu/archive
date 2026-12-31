@@ -1,0 +1,157 @@
+---
+title: "The CHSH Game: Beating Classical Limits with Entanglement"
+subtitle: "Proving the 75% classical parity bound, deriving cos²(φA − φB) for |Φ+⟩, and achieving 85.4% in the CHSH game."
+author: "Archive"
+publishedAt: "2026-12-30"
+difficulty: "Intermediate"
+domain: "quantum-information"
+category: "Quantum Computing"
+subdomain: "Bell Inequalities"
+tags: ["CHSH Game", "Bell Inequality", "Entanglement", "Local Hidden Variables", "Qiskit"]
+concepts: ["chsh inequality", "tsirelson bound", "local hidden variables", "no signalling", "entanglement certification"]
+excerpt: "Proving why no classical or local-hidden-variable strategy exceeds 75% in the CHSH game, and how a shared Bell pair hits cos²(π/8) ≈ 85.4%."
+status: "published"
+featured: true
+isSample: false
+series: "QC Foundations"
+prerequisites: ["No-Cloning, Quantum Teleportation, and Superdense Coding"]
+relatedSlugs:
+  - "no-cloning-teleportation-and-superdense-coding"
+  - "tensor-products-entanglement-and-deutsch-jozsa-proof"
+---
+
+## Rules of the CHSH Game
+
+A referee plays a cooperative game with two separated players, **Alice** and **Bob**:
+1. The referee draws two independent uniform random bits $x, y \in \{0, 1\}$, each pair $(x, y)$ with probability $\frac{1}{4}$.
+2. Alice receives only $x$; Bob receives only $y$. Once questions are out, they **cannot communicate**.
+3. Alice returns bit $a \in \{0, 1\}$ and Bob returns bit $b \in \{0, 1\}$.
+4. They **win** if and only if $a \oplus b = x \wedge y$—meaning they must give the **same** answer ($a = b$) on $(0,0), (0,1), (1,0)$, and **different** answers ($a \neq b$) on $(1,1)$.
+
+Before the game starts, Alice and Bob may agree on anything: a strategy, shared random numbers, or a shared entangled Bell pair $|\Phi^+\rangle$.
+
+## The Classical Ceiling: At Most 75%
+
+A deterministic classical strategy fixes four bits $(a_0, a_1, b_0, b_1)$, where $a_x$ is Alice's answer to $x$ and $b_y$ is Bob's answer to $y$. There are $2^4 = 16$ such plans.
+
+<TheoremBlock title="Parity Lemma (Classical Deterministic Limit)">
+  Every deterministic classical plan loses an odd number of the four questions—hence it wins either $3$ or $1$ of them, and never all $4$.
+</TheoremBlock>
+
+<ProofBlock>
+  Question $(x, y)$ is lost when $\ell_{xy} := a_x \oplus b_y \oplus (x \wedge y) = 1$. Summing all four $\ell_{xy}$ modulo $2$:
+
+  $$
+  \sum_{x, y \in \{0,1\}} \ell_{xy} \equiv (a_0 \oplus a_0) \oplus (a_1 \oplus a_1) \oplus (b_0 \oplus b_0) \oplus (b_1 \oplus b_1) \oplus (0 \oplus 0 \oplus 0 \oplus 1) \equiv 1 \pmod 2
+  $$
+
+  Each variable appears in exactly two terms and cancels mod $2$, leaving $1$. An odd number of losses means at least $1$ loss, capping the win rate at $\frac{3}{4} = 75\%$ (achieved by "always answer $0$").
+</ProofBlock>
+
+What about **randomised** strategies or **local hidden variables**? Any private randomness folds into a shared random variable $\lambda$ with distribution $p(\lambda)$ selecting a deterministic plan $(a_0(\lambda), a_1(\lambda), b_0(\lambda), b_1(\lambda))$ independently of the referee's $(x, y)$. Averaging over $\lambda$:
+
+$$
+P(\text{win}) = \sum_\lambda p(\lambda)\, P(\text{win})_\lambda \le \max_\lambda P(\text{win})_\lambda \le \frac{3}{4}
+$$
+
+Thus **no classical or local-hidden-variable model can beat $75\%$**.
+
+## Measuring Along φ and P(same) = cos²(φ_A − φ_B)
+
+For a real angle $\varphi$, define the orthonormal basis $\{|\varphi\rangle, |\varphi^\perp\rangle\}$ on the circle of real amplitudes:
+
+$$
+|\varphi\rangle = \cos\varphi|0\rangle + \sin\varphi|1\rangle, \qquad |\varphi^\perp\rangle = -\sin\varphi|0\rangle + \cos\varphi|1\rangle
+$$
+
+Measuring along $\varphi$ records answer $0 \leftrightarrow |\varphi\rangle$ and answer $1 \leftrightarrow |\varphi^\perp\rangle$. On a standard-basis quantum computer, we implement this by first applying $R_y(-2\varphi)$—which maps $|\varphi\rangle \mapsto |0\rangle$ and $|\varphi^\perp\rangle \mapsto |1\rangle$—and then measuring in $\{|0\rangle, |1\rangle\}$.
+
+Now suppose Alice and Bob share $|\Phi^+\rangle = \frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)$, and measure along $\varphi_A$ and $\varphi_B$ with $\Delta = \varphi_A - \varphi_B$. Computing the overlaps directly (writing $c_A = \cos\varphi_A$, $s_A = \sin\varphi_A$, etc.):
+- $(a, b) = (0, 0)$: $(\langle\varphi_A| \otimes \langle\varphi_B|)|\Phi^+\rangle = \frac{1}{\sqrt{2}}(c_A c_B + s_A s_B) = \frac{1}{\sqrt{2}}\cos\Delta$
+- $(a, b) = (1, 1)$: $(\langle\varphi_A^\perp| \otimes \langle\varphi_B^\perp|)|\Phi^+\rangle = \frac{1}{\sqrt{2}}(s_A s_B + c_A c_B) = \frac{1}{\sqrt{2}}\cos\Delta$
+- $(a, b) = (0, 1)$: $(\langle\varphi_A| \otimes \langle\varphi_B^\perp|)|\Phi^+\rangle = \frac{1}{\sqrt{2}}(-c_A s_B + s_A c_B) = \frac{1}{\sqrt{2}}\sin\Delta$
+- $(a, b) = (1, 0)$: $(\langle\varphi_A^\perp| \otimes \langle\varphi_B|)|\Phi^+\rangle = -\frac{1}{\sqrt{2}}\sin\Delta$
+
+Squaring and summing the matching diagonal outcomes gives the central identity:
+
+<EquationBlock
+  number="1"
+  title="Bell-Pair Correlation Formula"
+  latex={String.raw`P(\text{same}) = P(a = b) = \cos^2(\varphi_A - \varphi_B), \qquad P(\text{different}) = \sin^2(\varphi_A - \varphi_B)`}
+  note="Each player's marginal is P(a=0) = (1/2)cos²(Δ) + (1/2)sin²(Δ) = 1/2 regardless of the other's angle (no signalling)."
+/>
+
+## The Quantum Plan Scores cos²(π/8) ≈ 85.4%
+
+Alice and Bob choose angles spaced around the circle so that the three pairs needing agreement are $\frac{\pi}{8}$ apart, while the one pair needing disagreement is $\frac{3\pi}{8}$ apart:
+- **Alice:** $\varphi_A(0) = 0$, $\varphi_A(1) = \frac{\pi}{4}$
+- **Bob:** $\varphi_B(0) = \frac{\pi}{8}$, $\varphi_B(1) = -\frac{\pi}{8}$
+
+<ComparisonTable
+  title="Question-by-Question Quantum Win Probability"
+  headers={["(x, y)", "φ_A(x)", "φ_B(y)", "Δ = φ_A − φ_B", "Need", "P(win | x, y)"]}
+  rows={[
+    ["(0, 0)", "0", "π/8", "−π/8", "same", "cos²(π/8) ≈ 0.854"],
+    ["(0, 1)", "0", "−π/8", "π/8", "same", "cos²(π/8) ≈ 0.854"],
+    ["(1, 0)", "π/4", "π/8", "π/8", "same", "cos²(π/8) ≈ 0.854"],
+    ["(1, 1)", "π/4", "−π/8", "3π/8", "different", "sin²(3π/8) = cos²(π/8) ≈ 0.854"],
+  ]}
+/>
+
+Unlike the best classical plan—which wins three questions for certain and loses the fourth for certain—the quantum plan wins **every** question with equal probability:
+
+$$
+P(\text{win}) = \cos^2\frac{\pi}{8} = \frac{1 + \cos\frac{\pi}{4}}{2} = \frac{2 + \sqrt{2}}{4} \approx 0.853553
+$$
+
+By Tsirelson's bound, $\cos^2(\pi/8)$ is also the maximum win rate allowed by quantum mechanics.
+
+## Circuit Implementation in Qiskit
+
+```python
+import numpy as np
+from qiskit import QuantumCircuit
+
+ALICE = {0: 0.0, 1: np.pi / 4}
+BOB = {0: np.pi / 8, 1: -np.pi / 8}
+
+def chsh_circuit(x: int, y: int) -> QuantumCircuit:
+    qc = QuantumCircuit(2)
+    qc.h(0); qc.cx(0, 1)            # share |Φ+⟩
+    qc.ry(-2 * ALICE[x], 0)         # Alice measures along φ_A(x)
+    qc.ry(-2 * BOB[y], 1)           # Bob measures along φ_B(y)
+    qc.measure_all()
+    return qc
+```
+
+With $N = 4000$ shots per question, the binomial standard deviation is $\sqrt{0.8536 \times 0.1464 / 4000} \approx 0.0056$ per question ($\approx 0.0028$ overall), matching simulated rates around $0.851$.
+
+## What the 85% Means
+
+If each particle carried a pre-written instruction sheet ("local hidden variables"), that would just be a classical plan $\lambda$, capped at $75\%$. Because nature reaches $85.4\%$ without any signalling between Alice and Bob, local hidden variable theories are ruled out—confirmed experimentally by Aspect (1982), loophole-free tests (2015), and recognized by the 2022 Nobel Prize in Physics. Today, CHSH scores are used to certify that quantum hardware genuinely shares entanglement.
+
+<ReferenceList
+  items={[
+    {
+      id: "bell-1964",
+      authors: "J. S. Bell",
+      year: "1964",
+      title: "On the Einstein Podolsky Rosen paradox",
+      venue: "Physics 1, 195–200",
+    },
+    {
+      id: "chsh-1969",
+      authors: "J. F. Clauser, M. A. Horne, A. Shimony & R. A. Holt",
+      year: "1969",
+      title: "Proposed experiment to test local hidden-variable theories",
+      venue: "Phys. Rev. Lett. 23, 880",
+    },
+    {
+      id: "tsirelson-1980",
+      authors: "B. S. Cirel'son (Tsirelson)",
+      year: "1980",
+      title: "Quantum generalizations of Bell's inequality",
+      venue: "Lett. Math. Phys. 4, 93–100",
+    },
+  ]}
+/>

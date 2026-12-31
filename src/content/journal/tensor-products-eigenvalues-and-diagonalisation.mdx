@@ -1,0 +1,129 @@
+---
+title: "Tensor Products, Eigenvalues, and Diagonalisation"
+subtitle: "Combining vector spaces with Kronecker products, testing for entanglement, and diagonalising operators via eigenbases."
+author: "Archive"
+publishedAt: "2026-11-28"
+difficulty: "Intermediate"
+domain: "physics-mathematics"
+category: "Mathematics"
+subdomain: "Linear Algebra"
+tags: ["Tensor Products", "Eigenvalues", "Eigenvectors", "Diagonalisation", "Entanglement"]
+concepts: ["kronecker product", "mixed-product rule", "entanglement test", "characteristic polynomial", "diagonalisation"]
+excerpt: "How tensor products build multi-part state spaces of dimension 2ⁿ, why non-product states create entanglement, and how eigenbases diagonalise operators."
+status: "published"
+featured: false
+isSample: false
+series: "Mathematical Foundations"
+prerequisites: ["Linear Maps, Adjoints, Hermitian, and Unitary Operators"]
+relatedSlugs:
+  - "linear-maps-adjoints-hermitian-and-unitary-operators"
+  - "tensor-products-entanglement-and-deutsch-jozsa-proof"
+---
+
+## Combining Spaces with the Tensor Product
+
+When two physical or mathematical systems live in $\mathbb{C}^m$ and $\mathbb{C}^n$, their joint state does **not** live in $\mathbb{C}^{m+n}$—it lives in the **tensor product** $\mathbb{C}^m \otimes \mathbb{C}^n \cong \mathbb{C}^{mn}$, where dimensions **multiply**.
+
+<DefinitionBlock title="Tensor (Kronecker) Product of Vectors">
+  For $\mathbf{u} \in \mathbb{C}^m$ and $\mathbf{v} \in \mathbb{C}^n$, their tensor product $\mathbf{u} \otimes \mathbf{v} \in \mathbb{C}^{mn}$ stacks scalar multiples $u_j \mathbf{v}$:
+  $$\begin{pmatrix} u_1 \\ u_2 \end{pmatrix} \otimes \begin{pmatrix} v_1 \\ v_2 \end{pmatrix} = \begin{pmatrix} u_1 \mathbf{v} \\ u_2 \mathbf{v} \end{pmatrix} = \begin{pmatrix} u_1 v_1 \\ u_1 v_2 \\ u_2 v_1 \\ u_2 v_2 \end{pmatrix}$$
+  Order matters: $\mathbf{u} \otimes \mathbf{v} \neq \mathbf{v} \otimes \mathbf{u}$ in general, because the first and second slots track distinct subsystems.
+</DefinitionBlock>
+
+The tensor product is **bilinear**—it distributes over addition in each slot and pulls scalars out: $(\alpha \mathbf{u}) \otimes \mathbf{v} = \mathbf{u} \otimes (\alpha \mathbf{v}) = \alpha(\mathbf{u} \otimes \mathbf{v})$. Moreover, inner products multiply factor-by-factor:
+
+$$
+\langle \mathbf{u} \otimes \mathbf{v}, \mathbf{u}' \otimes \mathbf{v}' \rangle = \langle \mathbf{u}, \mathbf{u}' \rangle\,\langle \mathbf{v}, \mathbf{v}' \rangle, \qquad \|\mathbf{u} \otimes \mathbf{v}\| = \|\mathbf{u}\|\,\|\mathbf{v}\|
+$$
+
+Consequently, the tensor product of two orthonormal bases is an orthonormal basis for the joint space. For $n$ two-level subsystems (qubits), $(\mathbb{C}^2)^{\otimes n} = \mathbb{C}^{2^n}$: describing $50$ separate components takes $100$ numbers, whereas a general joint state in $\mathbb{C}^{2^{50}}$ requires $\approx 10^{15}$ amplitudes.
+
+## Product States vs. Entangled States
+
+Most vectors in $\mathbb{C}^4$ **cannot** be factored as a single tensor product $\mathbf{u} \otimes \mathbf{v}$. A vector $\boldsymbol{\psi} = (a, b, c, d)^T \neq \mathbf{0}$ in $\mathbb{C}^2 \otimes \mathbb{C}^2$ is a **product state** if and only if its two halves are proportional:
+
+<EquationBlock
+  number="1"
+  title="Two-Subsystem Product vs. Entanglement Test"
+  latex={String.raw`\boldsymbol{\psi} = (a, b, c, d)^T \text{ is a product state } \Longleftrightarrow ad - bc = 0 \Longleftrightarrow \det\begin{pmatrix} a & b \\ c & d \end{pmatrix} = 0`}
+  note="If ad - bc is non-zero, the state is non-separable (entangled): the pair has a definite joint state, while neither part has its own independent state."
+/>
+
+Let's test two examples:
+- $\frac{1}{2}(1, 1, -1, -1)^T$: $ad - bc = -\frac{1}{4} - (-\frac{1}{4}) = 0$, so it factors cleanly as $\frac{1}{\sqrt{2}}(1, -1)^T \otimes \frac{1}{\sqrt{2}}(1, 1)^T = |-\rangle \otimes |+\rangle$.
+- The **Bell state** $\Phi^+ = \frac{1}{\sqrt{2}}(1, 0, 0, 1)^T = \frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)$: $ad - bc = \frac{1}{2} \neq 0$, so it is **entangled**.
+
+## Tensor Products of Operators and the Mixed-Product Rule
+
+For matrices $A \in \mathbb{C}^{m\times m}$ and $B \in \mathbb{C}^{n\times n}$, the Kronecker product $A \otimes B$ replaces each entry $a_{ij}$ of $A$ with the block $a_{ij} B$. Its superpower is the **mixed-product rule**:
+
+$$
+(A \otimes B)(\mathbf{u} \otimes \mathbf{v}) = (A\mathbf{u}) \otimes (B\mathbf{v}), \qquad (A \otimes B)(C \otimes D) = (AC) \otimes (BD)
+$$
+
+This implies $(A \otimes B)^\dagger = A^\dagger \otimes B^\dagger$, so tensor products of unitary operators remain unitary, and parallel operations on distinct subsystems commute: $A \otimes B = (A \otimes I)(I \otimes B) = (I \otimes B)(A \otimes I)$. Using $\otimes I$ lets us act on one subsystem while leaving the rest untouched—for example, partial measurement projectors $P_a \otimes I$.
+
+Product operators $A \otimes B$ always map product states to product states. Creating entanglement requires a coupling operator that is a *sum* of tensor products, such as the controlled-NOT gate $\operatorname{CNOT} = P_0 \otimes I + P_1 \otimes X$ (where $P_0 = \mathbf{e}_1\mathbf{e}_1^\dagger$ and $P_1 = \mathbf{e}_2\mathbf{e}_2^\dagger$).
+
+## Eigenvalues, Eigenvectors, and the Characteristic Polynomial
+
+While tensor products build larger spaces, **eigenvalues** and **eigenvectors** reveal the invariant geometry of a single square operator $A \in \mathbb{C}^{n\times n}$.
+
+<DefinitionBlock title="Eigenvalue, Eigenvector, and Eigenspace">
+  A non-zero vector $\mathbf{v} \in \mathbb{C}^n$ is an **eigenvector** of $A$ with **eigenvalue** $\lambda \in \mathbb{C}$ if
+  $$A\mathbf{v} = \lambda \mathbf{v}$$
+  The set $E_\lambda = \{\mathbf{v} : A\mathbf{v} = \lambda\mathbf{v}\} = \ker(A - \lambda I)$ is a subspace called the **eigenspace** of $\lambda$.
+</DefinitionBlock>
+
+Because $(A - \lambda I)\mathbf{v} = \mathbf{0}$ has a non-zero solution if and only if $A - \lambda I$ is singular, the eigenvalues are the roots of the **characteristic polynomial**:
+
+$$
+\det(A - \lambda I) = 0
+$$
+
+For any $2 \times 2$ matrix $A$, this expands to a quick trace–determinant quadratic:
+
+$$
+\lambda^2 - (\operatorname{Tr} A)\lambda + \det A = 0
+$$
+
+### Three Instructive Examples
+
+1. **Real symmetric matrix:** $A = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$ has $\operatorname{Tr} A = 4$ and $\det A = 3$, giving $\lambda^2 - 4\lambda + 3 = (\lambda - 3)(\lambda - 1) = 0$. The eigenvalues are $\lambda = 3$ (eigenvector $(1, 1)^T$) and $\lambda = 1$ (eigenvector $(1, -1)^T$).
+2. **Complex Hermitian matrix:** $Y = \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix}$ has $\operatorname{Tr} Y = 0$ and $\det Y = -1$, giving $\lambda^2 - 1 = 0 \implies \lambda = \pm 1$ with eigenvectors $\mathbf{c}_\pm = \frac{1}{\sqrt{2}}(1, \pm i)^T$.
+3. **Real rotation $R_\theta$:** For $0 < \theta < \pi$, no real arrow stays on its own line! Yet over $\mathbb{C}$, $\lambda^2 - 2\cos\theta\,\lambda + 1 = 0$ solves cleanly to $\lambda = e^{\pm i\theta}$ with eigenvectors $\frac{1}{\sqrt{2}}(1, \mp i)^T$. Working over $\mathbb{C}$ guarantees that eigenvalues always exist.
+
+## Diagonalisation and Matrix Functions
+
+If $A \in \mathbb{C}^{n\times n}$ has $n$ linearly independent eigenvectors $\mathbf{v}_1, \dots, \mathbf{v}_n$ with eigenvalues $\lambda_1, \dots, \lambda_n$, placing them as columns of $V = (\mathbf{v}_1 \mid \cdots \mid \mathbf{v}_n)$ gives $AV = VD$, where $D = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$. Thus:
+
+$$
+A = V D V^{-1}
+$$
+
+When the eigenvectors form an **orthonormal basis**, $V$ is unitary ($V^{-1} = V^\dagger$), avoiding matrix inversion altogether. Better yet, diagonalisation makes powers and polynomials effortless: if $A\mathbf{v} = \lambda\mathbf{v}$, then $A^k\mathbf{v} = \lambda^k\mathbf{v}$ and, for any polynomial $p(t)$,
+
+$$
+p(A)\mathbf{v} = p(\lambda)\mathbf{v}
+$$
+
+As an immediate consequence, any operator satisfying $M^2 = I$ (such as $X, Y, Z,$ or $H$) can only have eigenvalues satisfying $\lambda^2 = 1$, namely $\lambda = \pm 1$.
+
+<ReferenceList
+  items={[
+    {
+      id: "kumar-la-d",
+      authors: "Kumar, A.",
+      year: "2026",
+      title: "Linear Algebra for QC [3/3]: Tensor Products and Multi-Qubit Systems (Part D)",
+      venue: "IIT Delhi Lecture Notes",
+    },
+    {
+      id: "nielsen-chuang",
+      authors: "Nielsen, M. A., & Chuang, I. L.",
+      year: "2010",
+      title: "Quantum Computation and Quantum Information (Chapter 2)",
+      venue: "Cambridge University Press",
+    },
+  ]}
+/>

@@ -1,0 +1,160 @@
+---
+title: "Outer Products, Orthogonal Projections, and Gram–Schmidt"
+subtitle: "Contrasting inner and outer products, building subspace projectors, and orthonormalising bases via Gram–Schmidt."
+author: "Archive"
+publishedAt: "2026-11-17"
+difficulty: "Intermediate"
+domain: "physics-mathematics"
+category: "Mathematics"
+subdomain: "Linear Algebra"
+tags: ["Outer Product", "Orthogonal Projection", "Gram-Schmidt", "Subspaces", "Linear Algebra"]
+concepts: ["outer product", "projection matrix", "subspace projection", "gram-schmidt process", "rank-one operator"]
+excerpt: "How flipping u†v into uv† turns a scalar into a rank-1 projection operator, how to project onto k-dimensional subspaces, and how Gram–Schmidt builds ONBs."
+status: "published"
+featured: false
+isSample: false
+series: "Mathematical Foundations"
+prerequisites: ["Inner Products, Norms, and Orthonormal Bases"]
+relatedSlugs:
+  - "inner-products-norms-and-orthonormal-bases"
+  - "linear-maps-adjoints-hermitian-and-unitary-operators"
+  - "dirac-notation-outer-products-and-unitarity"
+---
+
+## Inner Product vs. Outer Product
+
+Given two column vectors $\mathbf{u} \in \mathbb{C}^m$ and $\mathbf{v} \in \mathbb{C}^n$, matrix multiplication gives two completely different objects depending on the order of the factors.
+
+When $m = n$, multiplying a $1 \times n$ row $\mathbf{u}^\dagger$ by an $n \times 1$ column $\mathbf{v}$ produces a $1 \times 1$ **scalar**, the **inner product**:
+
+$$
+\langle \mathbf{u}, \mathbf{v} \rangle = \mathbf{u}^\dagger \mathbf{v} = \sum_{j=1}^n \overline{u_j}\,v_j \in \mathbb{C}
+$$
+
+Reversing the order—multiplying an $m \times 1$ column $\mathbf{u}$ by a $1 \times n$ row $\mathbf{v}^\dagger$—produces an $m \times n$ **matrix**, the **outer product**:
+
+$$
+\mathbf{u}\mathbf{v}^\dagger = \begin{pmatrix} u_1 \\ \vdots \\ u_m \end{pmatrix} \begin{pmatrix} \overline{v_1} & \cdots & \overline{v_n} \end{pmatrix} = \begin{pmatrix} u_1\overline{v_1} & \cdots & u_1\overline{v_n} \\ \vdots & \ddots & \vdots \\ u_m\overline{v_1} & \cdots & u_m\overline{v_n} \end{pmatrix}
+$$
+
+For example, with $\mathbf{u} = (1, 2, 3)^T$ and $\mathbf{v} = (1, 2, 3)^T$, the inner product is $\mathbf{u}^T \mathbf{u} = 1 + 4 + 9 = 14$, whereas the outer product is the $3 \times 3$ matrix
+
+$$
+\mathbf{u}\mathbf{u}^T = \begin{pmatrix} 1 & 2 & 3 \\ 2 & 4 & 6 \\ 3 & 6 & 9 \end{pmatrix}
+$$
+
+Every column of $\mathbf{u}\mathbf{v}^\dagger$ is a scalar multiple of $\mathbf{u}$, so any non-zero outer product has rank $1$. Applying $\mathbf{u}\mathbf{v}^\dagger$ to a vector $\mathbf{w}$ reveals its geometric meaning immediately:
+
+$$
+(\mathbf{u}\mathbf{v}^\dagger)\mathbf{w} = \mathbf{u}(\mathbf{v}^\dagger \mathbf{w}) = \langle \mathbf{v}, \mathbf{w} \rangle\,\mathbf{u}
+$$
+
+It measures how much $\mathbf{w}$ aligns with $\mathbf{v}$ and outputs that scalar multiple of $\mathbf{u}$.
+
+## Orthogonal Projection onto a Line
+
+Suppose $\mathbf{u}$ is a unit vector ($\|\mathbf{u}\| = 1$) and we want to drop a perpendicular from an arbitrary vector $\mathbf{v}$ onto the line spanned by $\mathbf{u}$. Writing $\mathbf{v}$ as a piece along $\mathbf{u}$ plus an orthogonal remainder $\mathbf{w}$:
+
+$$
+\mathbf{v} = \alpha\,\mathbf{u} + \mathbf{w}, \qquad \langle \mathbf{u}, \mathbf{w} \rangle = 0
+$$
+
+Taking the inner product of both sides with $\mathbf{u}$ kills $\mathbf{w}$ and isolates $\alpha$:
+
+$$
+\langle \mathbf{u}, \mathbf{v} \rangle = \alpha\,\langle \mathbf{u}, \mathbf{u} \rangle + \langle \mathbf{u}, \mathbf{w} \rangle = \alpha \cdot 1 + 0 = \alpha
+$$
+
+Therefore, the orthogonal projection of $\mathbf{v}$ onto $\mathbf{u}$ is $\langle \mathbf{u}, \mathbf{v} \rangle\,\mathbf{u} = (\mathbf{u}\mathbf{u}^\dagger)\mathbf{v}$.
+
+<DefinitionBlock title="Rank-1 Orthogonal Projector">
+  For any unit vector $\mathbf{u} \in \mathbb{C}^n$, the matrix $P = \mathbf{u}\mathbf{u}^\dagger$ is the **orthogonal projector** onto $\operatorname{span}\{\mathbf{u}\}$. It satisfies two defining properties:
+  1. **Idempotence:** $P^2 = (\mathbf{u}\mathbf{u}^\dagger)(\mathbf{u}\mathbf{u}^\dagger) = \mathbf{u}(\mathbf{u}^\dagger\mathbf{u})\mathbf{u}^\dagger = \mathbf{u}\mathbf{u}^\dagger = P$ (projecting twice changes nothing).
+  2. **Self-adjointness:** $P^\dagger = (\mathbf{u}\mathbf{u}^\dagger)^\dagger = \mathbf{u}\mathbf{u}^\dagger = P$.
+</DefinitionBlock>
+
+In quantum mechanics, measuring whether a state $|\psi\rangle$ aligns with a basis state $|u\rangle$ uses exactly $P = |u\rangle\langle u|$, with outcome probability $\|P|\psi\rangle\|^2 = |\langle u|\psi\rangle|^2$.
+
+## Projecting onto a Subspace
+
+What if we want to project $\mathbf{v}$ onto a $k$-dimensional subspace $S \subseteq \mathbb{C}^n$? If we have an **orthonormal basis** $\{\mathbf{b}_1, \dots, \mathbf{b}_k\}$ for $S$, the projection is simply the sum of the individual rank-1 projections:
+
+<EquationBlock
+  number="1"
+  title="Subspace Projector from an Orthonormal Basis"
+  latex={String.raw`\operatorname{proj}_S(\mathbf{v}) = \sum_{i=1}^k \langle \mathbf{b}_i, \mathbf{v} \rangle\,\mathbf{b}_i = P_S\,\mathbf{v}, \qquad P_S = \sum_{i=1}^k \mathbf{b}_i \mathbf{b}_i^\dagger`}
+  note="Because the bᵢ are pairwise orthogonal, each component captures an independent direction in S."
+/>
+
+### Worked Example in ℝ³
+
+Let $S \subseteq \mathbb{R}^3$ be the plane spanned by the orthonormal vectors $\mathbf{b}_1 = \frac{1}{\sqrt{2}}(1, 1, 0)^T$ and $\mathbf{b}_2 = (0, 0, 1)^T$. Note that $\langle \mathbf{b}_1, \mathbf{b}_2 \rangle = 0$ and $\|\mathbf{b}_1\| = \|\mathbf{b}_2\| = 1$. The subspace projector is
+
+$$
+P_S = \mathbf{b}_1\mathbf{b}_1^T + \mathbf{b}_2\mathbf{b}_2^T = \frac{1}{2}\begin{pmatrix} 1 & 1 & 0 \\ 1 & 1 & 0 \\ 0 & 0 & 0 \end{pmatrix} + \begin{pmatrix} 0 & 0 & 0 \\ 0 & 0 & 0 \\ 0 & 0 & 1 \end{pmatrix} = \begin{pmatrix} 1/2 & 1/2 & 0 \\ 1/2 & 1/2 & 0 \\ 0 & 0 & 1 \end{pmatrix}
+$$
+
+To project $\mathbf{v} = (1, 0, 2)^T$ onto $S$, multiply $P_S \mathbf{v} = (1/2, 1/2, 2)^T$. The remainder $\mathbf{w} = \mathbf{v} - P_S \mathbf{v} = (1/2, -1/2, 0)^T$ is orthogonal to both $\mathbf{b}_1$ and $\mathbf{b}_2$, confirming that $P_S \mathbf{v}$ is the closest point in $S$ to $\mathbf{v}$.
+
+## The Gram–Schmidt Orthonormalization Process
+
+Equation 1 requires an **orthonormal** basis for $S$. What if we are handed an arbitrary linearly independent basis $\{\mathbf{b}_1, \mathbf{b}_2, \dots, \mathbf{b}_k\}$? **Gram–Schmidt** converts it into an orthonormal basis $\{\mathbf{b}_1', \mathbf{b}_2', \dots, \mathbf{b}_k'\}$ with the same span, one vector at a time:
+
+1. **Normalize the first vector:** $\mathbf{b}_1' = \frac{\mathbf{b}_1}{\|\mathbf{b}_1\|}$.
+2. **Subtract prior projections and normalize:** For each $j \ge 2$, remove the components along all previously constructed orthonormal vectors:
+   $$\tilde{\mathbf{b}}_j = \mathbf{b}_j - \sum_{i=1}^{j-1} \langle \mathbf{b}_i', \mathbf{b}_j \rangle\,\mathbf{b}_i', \qquad \mathbf{b}_j' = \frac{\tilde{\mathbf{b}}_j}{\|\tilde{\mathbf{b}}_j\|}$$
+
+By construction, $\tilde{\mathbf{b}}_j$ is orthogonal to $\mathbf{b}_1', \dots, \mathbf{b}_{j-1}'$, and dividing by $\|\tilde{\mathbf{b}}_j\|$ scales it to unit length.
+
+### Worked Example in ℝ⁴
+
+Consider the two-dimensional subspace $S = \operatorname{span}\{\mathbf{b}_1, \mathbf{b}_2\} \subseteq \mathbb{R}^4$, where
+
+$$
+\mathbf{b}_1 = \begin{pmatrix} 1 \\ 1 \\ 1 \\ 1 \end{pmatrix}, \qquad \mathbf{b}_2 = \begin{pmatrix} 2 \\ 1 \\ 0 \\ 1 \end{pmatrix}
+$$
+
+**Step 1:** Since $\|\mathbf{b}_1\| = \sqrt{1+1+1+1} = 2$, we set
+
+$$
+\mathbf{b}_1' = \frac{1}{2}\begin{pmatrix} 1 \\ 1 \\ 1 \\ 1 \end{pmatrix}
+$$
+
+**Step 2:** Compute the overlap $\langle \mathbf{b}_1', \mathbf{b}_2 \rangle = \frac{1}{2}(2 + 1 + 0 + 1) = 2$, and subtract that projection from $\mathbf{b}_2$:
+
+$$
+\tilde{\mathbf{b}}_2 = \begin{pmatrix} 2 \\ 1 \\ 0 \\ 1 \end{pmatrix} - 2 \cdot \frac{1}{2}\begin{pmatrix} 1 \\ 1 \\ 1 \\ 1 \end{pmatrix} = \begin{pmatrix} 1 \\ 0 \\ -1 \\ 0 \end{pmatrix}
+$$
+
+Normalizing by $\|\tilde{\mathbf{b}}_2\| = \sqrt{1 + 0 + 1 + 0} = \sqrt{2}$ yields
+
+$$
+\mathbf{b}_2' = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 \\ 0 \\ -1 \\ 0 \end{pmatrix}
+$$
+
+As a quick check, $\langle \mathbf{b}_1', \mathbf{b}_2' \rangle = \frac{1}{2\sqrt{2}}(1 + 0 - 1 + 0) = 0$, so $\{\mathbf{b}_1', \mathbf{b}_2'\}$ is an orthonormal basis for $S$. Now projecting $\mathbf{v} = (1, 0, 0, 0)^T$ onto $S$ takes two inner products:
+
+$$
+\operatorname{proj}_S(\mathbf{v}) = \langle \mathbf{b}_1', \mathbf{v} \rangle\,\mathbf{b}_1' + \langle \mathbf{b}_2', \mathbf{v} \rangle\,\mathbf{b}_2' = \frac{1}{2}\mathbf{b}_1' + \frac{1}{\sqrt{2}}\mathbf{b}_2' = \frac{1}{4}\begin{pmatrix} 1 \\ 1 \\ 1 \\ 1 \end{pmatrix} + \frac{1}{2}\begin{pmatrix} 1 \\ 0 \\ -1 \\ 0 \end{pmatrix} = \begin{pmatrix} 3/4 \\ 1/4 \\ -1/4 \\ 1/4 \end{pmatrix}
+$$
+
+Notice that Gram–Schmidt is also the engine behind the **QR factorization** ($A = QR$) in numerical linear algebra, where $Q$ holds the orthonormal columns and $R$ records the projection coefficients.
+
+<ReferenceList
+  items={[
+    {
+      id: "kumar-la-b",
+      authors: "Kumar, A.",
+      year: "2026",
+      title: "Linear Algebra Refresher Notes (Part B: Outer Products, Projections, and Gram–Schmidt)",
+      venue: "IIT Delhi Lecture Notes",
+    },
+    {
+      id: "trefethen-nla",
+      authors: "Trefethen, L. N., & Bau, D.",
+      year: "1997",
+      title: "Numerical Linear Algebra (Lecture 7: QR Factorization and Gram–Schmidt)",
+      venue: "SIAM",
+    },
+  ]}
+/>
