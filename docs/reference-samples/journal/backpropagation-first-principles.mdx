@@ -1,0 +1,140 @@
+---
+title: 'Understanding Backpropagation from First Principles'
+subtitle: 'Reverse-mode automatic differentiation on directed acyclic computation graphs.'
+author: 'Archive'
+publishedAt: '2026-11-18'
+updatedAt: '2026-12-04'
+difficulty: 'Intermediate'
+domain: 'intelligence-computation'
+category: 'Machine Learning & Deep Learning'
+tags: ['Backpropagation', 'Automatic Differentiation', 'Optimization', 'Jacobian']
+concepts: ['reverse-mode autodiff', 'chain rule', 'gradient descent']
+excerpt: 'Deriving reverse-mode automatic differentiation from multivariable calculus, tracing vector-Jacobian products across neural layers, and exploring step-size dynamics.'
+status: 'published'
+featured: true
+isSample: true
+prerequisites: ['Multivariable chain rule', 'Matrix multiplication & transposes']
+relatedSlugs: ['linear-algebra-as-geometry', 'computational-models-biological-intelligence']
+revisions:
+  - date: '2026-12-04'
+    note: 'Added interactive gradient trajectory explorer and vector-Jacobian trace.'
+  - date: '2026-11-18'
+    note: 'Initial sample monograph drafted.'
+---
+
+Backpropagation is often presented as an algorithm exclusive to neural networks. In reality, it is a specific instance of **reverse-mode automatic differentiation (AD)**—a general computational strategy for evaluating the exact gradient of a scalar objective with respect to millions of parameters in a single backward pass.
+
+<IntuitionBlock title="Why Reverse Mode Beats Forward Mode">
+  Consider a scalar loss function $L: \mathbb{R}^N \to \mathbb{R}$ parameterized by $N$ weights.
+  Forward-mode AD computes directional derivatives one input coordinate at a time, requiring $O(N)$
+  passes to recover the full gradient $\nabla_\theta L$. Reverse-mode AD propagates adjoint
+  sensitivities from the single scalar output backward to all $N$ inputs in $O(1)$
+  passes—proportional to one forward evaluation.
+</IntuitionBlock>
+
+## 1. The Computation Graph
+
+Every differentiable neural architecture decomposes into an ordered sequence of elementary operations forming a Directed Acyclic Graph (DAG). Each node $v_i$ computes a deterministic function of its parent nodes.
+
+<MermaidDiagram
+  chart={`flowchart LR
+    X["Input x"] --> Z1["z₁ = W₁x + b₁"]
+    W1["Weights W₁"] --> Z1
+    Z1 --> A1["h₁ = σ(z₁)"]
+    A1 --> Z2["z₂ = W₂h₁ + b₂"]
+    W2["Weights W₂"] --> Z2
+    Z2 --> L["Loss L(z₂, y)"]
+    L -. "∂L/∂z₂" .-> Z2
+    Z2 -. "∂L/∂h₁" .-> A1
+    A1 -. "∂L/∂W₁" .-> W1`}
+  caption="Forward activation flow (solid) paired with reverse sensitivity propagation (dashed)."
+/>
+
+## 2. Multivariable Chain Rule & Adjoints
+
+Let $v_k$ be an intermediate vector node in the graph and let $L$ be the terminal scalar loss. Define the **adjoint** (or error signal) at node $v_k$ as:
+
+<EquationBlock
+  number="1.1"
+  title="Node Adjoint Sensitivity"
+  latex="\bar{v}_k \equiv \frac{\partial L}{\partial v_k} = \sum_{j \in \text{children}(k)} \left(\frac{\partial v_j}{\partial v_k}\right)^{\top} \bar{v}_j"
+  note="Each parent accumulates vector-Jacobian products (VJPs) from every downstream node that directly consumes it."
+/>
+
+For an affine layer $z = W h + b$ followed by an elementwise nonlinearity $a = \sigma(z)$, the local gradients take a clean closed form:
+
+$$
+\frac{\partial L}{\partial W} = \bar{z} \, h^{\top}, \qquad \frac{\partial L}{\partial b} = \bar{z}, \qquad \bar{h} = W^{\top} \bar{z}
+$$
+
+Notice that I never materialize the full Jacobian matrix $\frac{\partial z}{\partial W} \in \mathbb{R}^{d_{\text{out}} \times (d_{\text{out}} d_{\text{in}})}$. Instead, I directly evaluate the vector-Jacobian product $\bar{z} h^\top$.
+
+## 3. Interactive Loss Landscape Dynamics
+
+Once $\nabla_w L(w)$ is computed, gradient descent updates parameters opposite the gradient direction. Explore below how learning rate $\eta$ governs convergence versus oscillation on a non-convex slice $L(w) = 0.35 w^2 + 0.45 \sin(2.4 w) + 0.5$.
+
+<GradientDescentExplorer />
+
+## 4. Minimal Autograd Implementation
+
+Below is a minimal scalar-value automatic differentiation engine illustrating how topological sorting executes the backward pass.
+
+<CodePlayground
+  title="Scalar Reverse-Mode Autograd"
+  language="python"
+  initialCode={`class Value:
+    def __init__(self, data, children=()):
+        self.data = float(data)
+        self.grad = 0.0
+        self._backward = lambda: None
+        self._prev = set(children)
+
+    def __mul__(self, other):
+        out = Value(self.data * other.data, (self, other))
+        def _backward():
+            self.grad += other.data * out.grad
+            other.grad += self.data * out.grad
+        out._backward = _backward
+        return out
+
+    def backward(self):
+        topo, visited = [], set()
+        def build(v):
+            if v not in visited:
+                visited.add(v)
+                for c in v._prev: build(c)
+                topo.append(v)
+        build(self)
+        self.grad = 1.0
+        for node in reversed(topo):
+            node._backward()`}
+
+expectedOutput={`x = Value(3.0); w = Value(-2.0)
+loss = x \* w
+loss.backward()
+
+# loss.data = -6.0
+
+# x.grad = -2.0, w.grad = 3.0`}
+
+notes="In production engines (PyTorch, JAX), identical topological mechanics operate over contiguous n-dimensional tensors."
+/>
+
+<ReferenceList
+  items={[
+    {
+      id: 'rumelhart1986',
+      authors: 'Rumelhart, D. E., Hinton, G. E., & Williams, R. J.',
+      year: '1986',
+      title: 'Learning representations by back-propagating errors',
+      venue: 'Nature, 323(6088), 533–536',
+    },
+    {
+      id: 'baydin2018',
+      authors: 'Baydin, A. G., Pearlmutter, B. A., Radul, A. A., & Siskind, J. M.',
+      year: '2018',
+      title: 'Automatic Differentiation in Machine Learning: a Survey',
+      venue: 'Journal of Machine Learning Research, 18(153), 1–43',
+    },
+  ]}
+/>

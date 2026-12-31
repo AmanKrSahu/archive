@@ -1,0 +1,98 @@
+---
+title: 'AETHER-SIM'
+code: 'PRJ-01'
+subtitle: 'Statevector & Noise-Channel Variational Quantum Circuit Simulator'
+domain: 'quantum-information'
+category: 'Quantum Computing'
+year: '2026'
+status: 'Reference Implementation'
+technologies: ['Python', 'NumPy', 'TypeScript', 'WebAssembly (Planned)', 'KaTeX']
+problemStatement: 'Exploring how circuit depth, gate decompositions, and depolarizing noise erode quantum interference before deploying circuits to real QPU queues.'
+technicalApproach: 'Tensor-contraction statevector kernel paired with Kraus operator noise channels and analytic parameter-shift gradient inspection.'
+resultsSummary: 'Sample demonstration architecture for simulating up to 14-qubit variational circuits and visualizing Bloch and expectation traces.'
+githubUrl: 'https://github.com/'
+schematicId: 'quantum-sim'
+featured: true
+isSample: true
+tags: ['Quantum Simulation', 'VQA', 'Kraus Operators', 'Scientific Computing']
+concepts: ['density matrix', 'kraus channel', 'parameter-shift']
+---
+
+<ImportantNote title="Sample Case Study">
+  I included this sample entry to demonstrate the 12-section engineering case-study template in
+  Archive. I will replace these repository links and benchmark figures with my own verified project
+  data.
+</ImportantNote>
+
+## 1. Overview
+
+I designed **AETHER-SIM** as a modular quantum circuit simulation and diagnostic architecture so I can inspect statevector amplitudes, density-matrix decoherence, and gradient variance during variational algorithm design.
+
+## 2. Problem
+
+Running iterative variational optimization directly on cloud QPUs incurs queue latency and conflates algorithmic pathologies (such as barren plateaus) with hardware calibration drift.
+
+## 3. Motivation
+
+Building a transparent simulator from first principles—without treating existing frameworks as black boxes—solidifies intuition around tensor products, unitary contractions, and open-system Lindblad and Kraus noise.
+
+## 4. System Architecture
+
+<MermaidDiagram
+  chart={`flowchart LR
+    IR["Gate IR / Circuit AST"] --> OPT["Gate Fusion Pass"]
+    OPT --> KERNEL["Statevector / Density Kernel"]
+    NOISE["Kraus Noise Channel Model"] --> KERNEL
+    KERNEL --> OBS["Expectation Value ⟨H⟩"]
+    OBS --> GRAD["Parameter-Shift Gradient Engine"]`}
+  caption="Modular separation between circuit IR, gate-fusion compiler pass, and noise-aware execution kernel."
+/>
+
+## 5. Technical Decisions
+
+- Separated pure statevector mode ($O(2^n)$ memory) from full density-matrix mode ($O(4^n)$ memory) so noiseless prototyping scales further on workstation RAM.
+- Represented single- and two-qubit gates via localized index striding rather than constructing full $2^n \times 2^n$ matrices.
+
+## 6. Implementation
+
+```python
+def apply_single_qubit_gate(state, gate_2x2, target, n_qubits):
+    """Apply a 2x2 unitary operator along axis `target` without building 2^n matrices."""
+    tensor = state.reshape([2] * n_qubits)
+    axes = [target] + [i for i in range(n_qubits) if i != target]
+    permuted = tensor.transpose(axes).reshape(2, -1)
+    updated = (gate_2x2 @ permuted).reshape([2] * n_qubits)
+    inv_axes = [axes.index(i) for i in range(n_qubits)]
+    return updated.transpose(inv_axes).reshape(-1)
+```
+
+## 7. Algorithms & Mathematical Foundations
+
+Expectation gradients for generators with eigenvalues $\pm \frac{1}{2}$ are evaluated analytically via the **parameter-shift rule**:
+
+<EquationBlock
+  number="P1.1"
+  title="Exact Parameter-Shift Gradient"
+  latex="\frac{\partial \langle H \rangle}{\partial \theta_k} = \frac{1}{2} \left[ \langle H \rangle_{\theta_k + \frac{\pi}{2}} - \langle H \rangle_{\theta_k - \frac{\pi}{2}} \right]"
+/>
+
+## 8. Experiments
+
+Evaluated circuit runtime scaling and fidelity decay under synthetic bit-flip ($p = 0.01$) and depolarizing channels on 4-to-12-qubit Heisenberg Hamiltonians.
+
+## 9. Results
+
+Strided tensor indexing eliminates quadratic memory blowup from sparse Kronecker products and supports clean step-by-step introspection of intermediate amplitudes.
+
+## 10. Challenges
+
+Managing floating-point normalization drift over deep (>200 layer) random gate sequences and keeping density-matrix traces normalized under custom Kraus sets.
+
+## 11. Lessons Learned
+
+Gate fusion of consecutive single-qubit rotations before contraction cuts memory bandwidth traffic significantly—memory movement dominates raw FLOPs in statevector simulation.
+
+## 12. Future Improvements
+
+- Offload strided contractions to WebGPU / CUDA kernels.
+- Add stabilizer tableau backend for Clifford-dominated error-correction circuits.
